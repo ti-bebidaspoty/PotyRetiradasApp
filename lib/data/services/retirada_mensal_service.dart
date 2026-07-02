@@ -1,0 +1,70 @@
+import 'package:dio/dio.dart';
+
+import 'package:potyretiradasapp/data/helpers/api_helper.dart';
+import 'package:potyretiradasapp/data/models/historico_retirada_model.dart';
+import 'package:potyretiradasapp/data/models/produto_configurado_mes_model.dart';
+import 'package:potyretiradasapp/data/models/response_model.dart';
+import 'package:potyretiradasapp/data/models/retirada_mensal_model.dart';
+import 'package:potyretiradasapp/data/services/api_service.dart';
+
+class RetiradaMensalService {
+  final Dio _client = ApiService.dio;
+
+  Future<ResponseModel<List<ProdutoConfiguradoMesModel>>>
+  listarProdutosConfigurados({
+    required String anoMes,
+    required int unidadeId,
+  }) async {
+    return ApiHelper.request<List<ProdutoConfiguradoMesModel>>(
+          () => _client.get(
+        '/configuracoes-mensais-produtos/ano-mes/$anoMes/unidade/$unidadeId/produtos',
+      ),
+      fromJson: (data) {
+        final list = (data as List?) ?? [];
+
+        return list
+            .map(
+              (item) => ProdutoConfiguradoMesModel.fromJson(
+            (item as Map).cast<String, dynamic>(),
+          ),
+        )
+            .toList();
+      },
+    );
+  }
+
+  Future<ResponseModel<RetiradaMensalModel>> criar(
+      CriarRetiradaMensalModel model,
+      ) async {
+    return ApiHelper.request<RetiradaMensalModel>(
+          () => _client.post(
+        '/retiradas-mensais',
+        data: model.toJson(),
+      ),
+      fromJson: (data) {
+        return RetiradaMensalModel.fromJson(
+          (data as Map).cast<String, dynamic>(),
+        );
+      },
+    );
+  }
+
+  Future<ResponseModel<List<HistoricoRetiradaModel>>> listarPorAnoMes({
+    required String anoMes,
+  }) async {
+    return ApiHelper.request<List<HistoricoRetiradaModel>>(
+          () => _client.get('/retiradas-mensais/ano-mes/$anoMes'),
+      fromJson: (data) {
+        final list = (data as List?) ?? [];
+
+        return list
+            .map(
+              (item) => HistoricoRetiradaModel.fromJson(
+            (item as Map).cast<String, dynamic>(),
+          ),
+        )
+            .toList();
+      },
+    );
+  }
+}
