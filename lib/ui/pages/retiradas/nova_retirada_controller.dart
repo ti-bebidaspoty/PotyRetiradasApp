@@ -26,8 +26,10 @@ class NovaRetiradaController extends GetxController {
   final anoMesController = TextEditingController();
   final retiradoPorController = TextEditingController();
   final pesquisaColaboradorController = TextEditingController();
+  final pesquisaProdutoController = TextEditingController();
 
   final termoPesquisaColaborador = ''.obs;
+  final termoPesquisaProduto = ''.obs;
 
   final usuarioId = ''.obs;
   final operador = ''.obs;
@@ -53,6 +55,7 @@ class NovaRetiradaController extends GetxController {
     anoMesController.dispose();
     retiradoPorController.dispose();
     pesquisaColaboradorController.dispose();
+    pesquisaProdutoController.dispose();
     super.onClose();
   }
 
@@ -147,6 +150,29 @@ class NovaRetiradaController extends GetxController {
     if (result is Failure<List<ProdutoConfiguradoMesModel>>) {
       _mostrarErro(result.errorMessage);
     }
+  }
+
+  List<ProdutoConfiguradoMesModel> get produtosConfiguradosFiltrados {
+    final termo = termoPesquisaProduto.value.trim().toLowerCase();
+
+    if (termo.isEmpty) {
+      return produtosConfigurados.toList();
+    }
+
+    return produtosConfigurados.where((produto) {
+      return produto.produtoDescricao
+          .toLowerCase()
+          .contains(termo);
+    }).toList();
+  }
+
+  void pesquisarProdutos(String value) {
+    termoPesquisaProduto.value = value;
+  }
+
+  void limparPesquisaProduto() {
+    pesquisaProdutoController.clear();
+    termoPesquisaProduto.value = '';
   }
 
   Future<void> carregarUnidadeLogada() async {
@@ -1178,24 +1204,32 @@ class NovaRetiradaController extends GetxController {
     final anoMes = anoMesController.text.trim();
 
     if (!_anoMesValido(anoMes)) {
-      _mostrarAviso('Informe o Ano/Mês no formato AAAAMM. Exemplo: 202606.');
+      _mostrarAviso(
+        'Informe o Ano/Mês no formato AAAAMM. Exemplo: 202606.',
+      );
       return;
     }
 
     if (unidadeId.value <= 0) {
-      _mostrarAviso('Unidade do usuário logado não encontrada.');
+      _mostrarAviso(
+        'Unidade do usuário logado não encontrada.',
+      );
       return;
     }
 
     if (usuarioId.value.isEmpty) {
-      _mostrarAviso('Usuário logado não encontrado.');
+      _mostrarAviso(
+        'Usuário logado não encontrado.',
+      );
       return;
     }
 
     final colaborador = colaboradorSelecionado.value;
 
     if (colaborador == null) {
-      _mostrarAviso('Selecione o colaborador.');
+      _mostrarAviso(
+        'Selecione o colaborador.',
+      );
       return;
     }
 
@@ -1203,43 +1237,53 @@ class NovaRetiradaController extends GetxController {
 
     if (tipo == null) {
       _mostrarAviso(
-        'Tipo do colaborador não encontrado. Verifique o cadastro do colaborador.',
+        'Tipo do colaborador não encontrado. '
+            'Verifique o cadastro do colaborador.',
       );
       return;
     }
 
     if (tipo.quantidadeRetirada <= 0) {
       _mostrarAviso(
-        'O tipo ${tipo.descricao} não possui quantidade de retirada configurada.',
+        'O tipo ${tipo.descricao} não possui '
+            'quantidade de retirada configurada.',
       );
       return;
     }
 
     if (produtosSelecionados.isEmpty) {
-      _mostrarAviso('Informe ao menos um produto para retirada.');
+      _mostrarAviso(
+        'Informe ao menos um produto para retirada.',
+      );
       return;
     }
 
     if (quantidadeTotal > tipo.quantidadeRetirada) {
       _mostrarAviso(
-        'Este colaborador pode retirar no máximo ${tipo.quantidadeRetirada} item(ns), conforme o tipo ${tipo.descricao}.',
+        'Este colaborador pode retirar no máximo '
+            '${tipo.quantidadeRetirada} item(ns), '
+            'conforme o tipo ${tipo.descricao}.',
       );
       return;
     }
 
     for (final produto in produtosConfigurados) {
-      final quantidade = quantidadeProduto(produto.produtoId);
+      final quantidade =
+      quantidadeProduto(produto.produtoId);
 
-      if (quantidade > 0 && quantidade < produto.minimo) {
+      if (quantidade > 0 &&
+          quantidade < produto.minimo) {
         _mostrarAviso(
-          'O produto ${produto.produtoDescricao} precisa ter no mínimo ${produto.minimo}.',
+          'O produto ${produto.produtoDescricao} '
+              'precisa ter no mínimo ${produto.minimo}.',
         );
         return;
       }
 
       if (quantidade > produto.maximo) {
         _mostrarAviso(
-          'O produto ${produto.produtoDescricao} permite no máximo ${produto.maximo}.',
+          'O produto ${produto.produtoDescricao} '
+              'permite no máximo ${produto.maximo}.',
         );
         return;
       }
@@ -1251,7 +1295,8 @@ class NovaRetiradaController extends GetxController {
       colaboradorId: colaborador.colaboradorId,
       usuarioId: usuarioId.value,
       operador: operador.value,
-      retiradoPor: retiradoPorController.text.trim().isEmpty
+      retiradoPor:
+      retiradoPorController.text.trim().isEmpty
           ? null
           : retiradoPorController.text.trim(),
       produtos: produtosSelecionados,
@@ -1259,26 +1304,37 @@ class NovaRetiradaController extends GetxController {
 
     salvando.value = true;
 
-    final result = await _retiradaService.criar(model);
+    try {
+      final result = await _retiradaService.criar(model);
 
-    salvando.value = false;
+      if (result is Success<RetiradaMensalModel>) {
+        await _fecharSnackbarAntesDeVoltar();
 
-    if (result is Success<RetiradaMensalModel>) {
-      Get.back();
+        Get.back();
 
-      Get.snackbar(
-        'Sucesso',
-        'Retirada registrada com sucesso.',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.green.shade100,
-        colorText: Colors.green.shade900,
-      );
+        Get.snackbar(
+          'Sucesso',
+          'Retirada registrada com sucesso.',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.green.shade100,
+          colorText: Colors.green.shade900,
+        );
 
-      return;
+        return;
+      }
+
+      if (result is Failure<RetiradaMensalModel>) {
+        _mostrarErro(result.errorMessage);
+        return;
+      }
+    } finally {
+      salvando.value = false;
     }
+  }
 
-    if (result is Failure<RetiradaMensalModel>) {
-      _mostrarErro(result.errorMessage);
+  Future<void> _fecharSnackbarAntesDeVoltar() async {
+    if (Get.isSnackbarOpen) {
+      await Get.closeCurrentSnackbar();
     }
   }
 
@@ -1339,8 +1395,6 @@ class NovaRetiradaController extends GetxController {
       colorText: Colors.red.shade900,
     );
   }
-
-
 }
 
 class _TagColaborador extends StatelessWidget {

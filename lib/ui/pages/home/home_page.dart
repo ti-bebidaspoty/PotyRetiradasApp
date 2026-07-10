@@ -645,7 +645,7 @@ class _ResumoNumeros extends StatelessWidget {
         const SizedBox(width: 16),
         Expanded(
           child: _ResumoNumeroBox(
-            titulo: 'Itens',
+            titulo: 'Pacotes',
             valor: controller.quantidadeTotalItensMes.toString(),
             icon: Icons.inventory_2_rounded,
             color: HomePage.verdeClaro,
@@ -766,40 +766,29 @@ class _ProdutosResumoList extends StatelessWidget {
         ListView.separated(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: resumoProdutos.length > 5 ? 5 : resumoProdutos.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 12),
+          itemCount: resumoProdutos.length,
+          separatorBuilder: (_, __) =>
+          const SizedBox(height: 12),
           itemBuilder: (context, index) {
             final produto = resumoProdutos[index];
 
             return _ProdutoListItem(
-              nome: produto.produtoDescricao ?? produto.produtoId,
-              quantidade: produto.quantidadeTotal.toString(),
+              nome:
+              produto.produtoDescricao ??
+                  produto.produtoId,
+              quantidadePacotes:
+              produto.quantidadeTotal,
+              quantidadeUnidades:
+              controller.quantidadeTotalUnidadesProduto(
+                produto,
+              ),
+              unidadesPorPacote:
+              controller.unidadesPorPacoteProduto(
+                produto,
+              ),
             );
           },
         ),
-        if (resumoProdutos.length > 5) ...[
-          const SizedBox(height: 18),
-          SizedBox(
-            width: double.infinity,
-            child: TextButton(
-              onPressed: controller.irParaHistoricoRetiradas,
-              style: TextButton.styleFrom(
-                backgroundColor: Colors.grey.shade50,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              child: Text(
-                'Ver histórico completo (+${resumoProdutos.length - 5})',
-                style: const TextStyle(
-                  color: HomePage.corTextoPrincipal,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ),
-        ],
       ],
     );
   }
@@ -808,28 +797,33 @@ class _ProdutosResumoList extends StatelessWidget {
 class _ProdutoListItem extends StatelessWidget {
   const _ProdutoListItem({
     required this.nome,
-    required this.quantidade,
+    required this.quantidadePacotes,
+    required this.quantidadeUnidades,
+    required this.unidadesPorPacote,
   });
 
   final String nome;
-  final String quantidade;
+  final int quantidadePacotes;
+  final int quantidadeUnidades;
+  final int unidadesPorPacote;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 12,
-      ),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.grey.shade50,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade100),
+        border: Border.all(
+          color: Colors.grey.shade100,
+        ),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          // Ícone
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(11),
@@ -837,39 +831,97 @@ class _ProdutoListItem extends StatelessWidget {
             child: const Icon(
               Icons.local_drink_outlined,
               color: HomePage.verdePoty,
-              size: 20,
+              size: 21,
             ),
           ),
+
           const SizedBox(width: 12),
+
+          // Nome + composição do pacote
           Expanded(
-            child: Text(
-              nome,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                color: HomePage.corTextoPrincipal,
-              ),
+            child: Column(
+              crossAxisAlignment:
+              CrossAxisAlignment.start,
+              children: [
+                Text(
+                  nome,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: HomePage.corTextoPrincipal,
+                    fontSize: 14,
+                    height: 1.2,
+                  ),
+                ),
+
+                const SizedBox(height: 5),
+
+                Text(
+                  '1 pacote = $unidadesPorPacote unidades',
+                  style: TextStyle(
+                    color: Colors.grey.shade500,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 11,
-              vertical: 5,
-            ),
-            decoration: BoxDecoration(
-              color: HomePage.verdePoty.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Text(
-              quantidade,
-              style: const TextStyle(
-                color: HomePage.verdePoty,
-                fontWeight: FontWeight.w900,
-                fontSize: 14,
+
+          const SizedBox(width: 10),
+
+          // Quantidades
+          Column(
+            crossAxisAlignment:
+            CrossAxisAlignment.end,
+            children: [
+              // Pacotes
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: HomePage.verdePoty
+                      .withOpacity(0.10),
+                  borderRadius:
+                  BorderRadius.circular(9),
+                ),
+                child: Text(
+                  '$quantidadePacotes pct',
+                  style: const TextStyle(
+                    color: HomePage.verdePoty,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13,
+                  ),
+                ),
               ),
-            ),
+
+              const SizedBox(height: 5),
+
+              // Unidades
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: HomePage.azul
+                      .withOpacity(0.10),
+                  borderRadius:
+                  BorderRadius.circular(9),
+                ),
+                child: Text(
+                  '$quantidadeUnidades un',
+                  style: const TextStyle(
+                    color: HomePage.azul,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -1067,7 +1119,7 @@ class _MenuList extends StatelessWidget {
           onTap: controller.irParaColaboradores,
         ),
         _DrawerItem(
-          title: 'Tipos',
+          title: 'Tipos de Colaboradores',
           icon: Icons.category_outlined,
           onTap: controller.irParaTipos,
         ),

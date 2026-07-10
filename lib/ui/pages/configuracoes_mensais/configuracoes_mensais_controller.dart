@@ -34,17 +34,27 @@ class ConfiguracoesMensaisController extends GetxController {
   final maximoController = TextEditingController();
 
   final termoPesquisa = ''.obs;
+  final filtroAnoMes = ''.obs;
+  final filtroAnoMesListaController = TextEditingController();
   final unidadeIdSelecionada = RxnInt();
   final produtoIdSelecionado = RxnString();
 
   List<ConfiguracaoMensalProdutoModel> get configuracoesFiltradas {
+    final anoMesFiltro = filtroAnoMes.value.trim();
     final termo = termoPesquisa.value.trim().toLowerCase();
 
-    if (termo.isEmpty) {
-      return configuracoes;
+    var lista = configuracoes.toList();
+
+    // Filtro por ano/mês
+    if (anoMesFiltro.isNotEmpty && _anoMesValido(anoMesFiltro)) {
+      lista = lista.where((c) => c.anoMes == anoMesFiltro).toList();
     }
 
-    return configuracoes.where((configuracao) {
+    if (termo.isEmpty) {
+      return lista;
+    }
+
+    return lista.where((configuracao) {
       return configuracao.anoMes.toLowerCase().contains(termo) ||
           configuracao.anoMesFormatado.toLowerCase().contains(termo) ||
           configuracao.unidadeId.toString().contains(termo) ||
@@ -59,6 +69,8 @@ class ConfiguracoesMensaisController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    filtroAnoMesListaController.text = _anoMesAtual();
+    filtroAnoMes.value = _anoMesAtual();
     inicializar();
   }
 
@@ -68,6 +80,7 @@ class ConfiguracoesMensaisController extends GetxController {
     anoMesController.dispose();
     minimoController.dispose();
     maximoController.dispose();
+    filtroAnoMesListaController.dispose();
     super.onClose();
   }
 
@@ -164,6 +177,11 @@ class ConfiguracoesMensaisController extends GetxController {
     termoPesquisa.value = '';
   }
 
+  void selecionarFiltroAnoMes(String anoMes) {
+    filtroAnoMesListaController.text = anoMes;
+    filtroAnoMes.value = anoMes;
+  }
+
   void novo() {
     if (!administradorLogado.value) {
       return;
@@ -238,13 +256,17 @@ class ConfiguracoesMensaisController extends GetxController {
     final unidadeLogada = unidadeIdLogada.value;
 
     if (unidadeLogada == null || unidadeLogada <= 0) {
-      _mostrarErro('Não foi possível identificar a unidade do usuário logado.');
+      _mostrarErro(
+        'Não foi possível identificar a unidade do usuário logado.',
+      );
       return;
     }
 
     if (!criando &&
         configuracaoSelecionada.value!.unidadeId != unidadeLogada) {
-      _mostrarAviso('Você só pode alterar configurações da sua unidade.');
+      _mostrarAviso(
+        'Você só pode alterar configurações da sua unidade.',
+      );
       return;
     }
 
@@ -257,11 +279,16 @@ class ConfiguracoesMensaisController extends GetxController {
     final minimoTexto = minimoController.text.trim();
     final maximoTexto = maximoController.text.trim();
 
-    final minimo = minimoTexto.isEmpty ? 0 : int.tryParse(minimoTexto) ?? -1;
-    final maximo = maximoTexto.isEmpty ? 0 : int.tryParse(maximoTexto) ?? -1;
+    final minimo =
+    minimoTexto.isEmpty ? 0 : int.tryParse(minimoTexto) ?? -1;
+
+    final maximo =
+    maximoTexto.isEmpty ? 0 : int.tryParse(maximoTexto) ?? -1;
 
     if (!_anoMesValido(anoMes)) {
-      _mostrarAviso('Informe o ano/mês no formato AAAAMM. Exemplo: 202606.');
+      _mostrarAviso(
+        'Informe o ano/mês no formato AAAAMM. Exemplo: 202606.',
+      );
       return;
     }
 
@@ -286,7 +313,9 @@ class ConfiguracoesMensaisController extends GetxController {
     }
 
     if (maximo < minimo) {
-      _mostrarAviso('O máximo não pode ser menor que o mínimo.');
+      _mostrarAviso(
+        'O máximo não pode ser menor que o mínimo.',
+      );
       return;
     }
 
@@ -304,13 +333,18 @@ class ConfiguracoesMensaisController extends GetxController {
       final result = criando
           ? await _configuracaoService.criar(model)
           : await _configuracaoService.editar(
-        configuracaoSelecionada.value!.configuracaoMensalId,
+        configuracaoSelecionada
+            .value!
+            .configuracaoMensalId,
         model,
       );
 
       if (result is Success<ConfiguracaoMensalProdutoModel>) {
-        Get.back();
         await listar();
+
+        await _fecharSnackbarAntesDeVoltar();
+
+        Get.back();
 
         Get.snackbar(
           'Sucesso',
@@ -327,6 +361,7 @@ class ConfiguracoesMensaisController extends GetxController {
 
       if (result is Failure<ConfiguracaoMensalProdutoModel>) {
         _mostrarErro(result.errorMessage);
+        return;
       }
     } finally {
       salvando.value = false;
@@ -465,5 +500,11 @@ class ConfiguracoesMensaisController extends GetxController {
     }
 
     controller.text = novoValor.toString();
+  }
+
+  Future<void> _fecharSnackbarAntesDeVoltar() async {
+    if (Get.isSnackbarOpen) {
+      await Get.closeCurrentSnackbar();
+    }
   }
 }

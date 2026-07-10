@@ -17,6 +17,9 @@ class HistoricoRetiradasController extends GetxController {
   final retiradas = <HistoricoRetiradaModel>[].obs;
   final termoPesquisa = ''.obs;
 
+  final paginaAtual = 1.obs;
+  static const int itensPorPagina = 10;
+
   final administradorLogado = false.obs;
   final unidadeIdLogada = 0.obs;
 
@@ -58,10 +61,14 @@ class HistoricoRetiradasController extends GetxController {
 
     var lista = retiradas.toList();
 
-    if (!administradorLogado.value && unidadeIdLogada.value > 0) {
+    if (unidadeIdLogada.value > 0) {
       lista = lista
-          .where((retirada) => retirada.unidadeId == unidadeIdLogada.value)
+          .where(
+            (retirada) => retirada.unidadeId == unidadeIdLogada.value,
+      )
           .toList();
+    } else {
+      lista = [];
     }
 
     if (termo.isEmpty) {
@@ -90,6 +97,98 @@ class HistoricoRetiradasController extends GetxController {
     }).toList();
   }
 
+  int get totalRetiradasFiltradas {
+    return retiradasFiltradas.length;
+  }
+
+  int get totalPaginas {
+    final total = totalRetiradasFiltradas;
+
+    if (total == 0) {
+      return 1;
+    }
+
+    return (total / itensPorPagina).ceil();
+  }
+
+  List<HistoricoRetiradaModel> get retiradasPaginadas {
+    final lista = retiradasFiltradas;
+
+    if (lista.isEmpty) {
+      return [];
+    }
+
+    var pagina = paginaAtual.value;
+
+    if (pagina < 1) {
+      pagina = 1;
+    }
+
+    if (pagina > totalPaginas) {
+      pagina = totalPaginas;
+    }
+
+    final inicio = (pagina - 1) * itensPorPagina;
+    final fimCalculado = inicio + itensPorPagina;
+    final fim = fimCalculado > lista.length ? lista.length : fimCalculado;
+
+    if (inicio >= lista.length) {
+      return [];
+    }
+
+    return lista.sublist(inicio, fim);
+  }
+
+  int get indiceInicialPagina {
+    if (totalRetiradasFiltradas == 0) {
+      return 0;
+    }
+
+    return ((paginaAtual.value - 1) * itensPorPagina) + 1;
+  }
+
+  int get indiceFinalPagina {
+    final fim = paginaAtual.value * itensPorPagina;
+
+    if (fim > totalRetiradasFiltradas) {
+      return totalRetiradasFiltradas;
+    }
+
+    return fim;
+  }
+
+  bool get possuiPaginaAnterior {
+    return paginaAtual.value > 1;
+  }
+
+  bool get possuiProximaPagina {
+    return paginaAtual.value < totalPaginas;
+  }
+
+  void irParaPagina(int pagina) {
+    if (pagina < 1 || pagina > totalPaginas) {
+      return;
+    }
+
+    paginaAtual.value = pagina;
+  }
+
+  void paginaAnterior() {
+    if (!possuiPaginaAnterior) {
+      return;
+    }
+
+    paginaAtual.value--;
+  }
+
+  void proximaPagina() {
+    if (!possuiProximaPagina) {
+      return;
+    }
+
+    paginaAtual.value++;
+  }
+
   List<ProdutoResumoHistoricoModel> get resumoProdutos {
     final acumulado = <String, ProdutoResumoHistoricoModel>{};
 
@@ -114,11 +213,35 @@ class HistoricoRetiradasController extends GetxController {
     final lista = acumulado.values.toList();
 
     lista.sort(
-          (a, b) => (a.produtoDescricao ?? a.produtoId)
-          .compareTo(b.produtoDescricao ?? b.produtoId),
+          (a, b) => (a.produtoDescricao ?? a.produtoId).compareTo(
+        b.produtoDescricao ?? b.produtoId,
+      ),
     );
 
     return lista;
+  }
+
+  int unidadesPorPacote(String? produtoDescricao) {
+    final descricao = (produtoDescricao ?? '').trim().toLowerCase();
+
+    // Regra informada:
+    // cerveja = pacote com 12 unidades.
+    if (descricao.contains('cerveja')) {
+      return 12;
+    }
+
+    // Regra padrão para os demais produtos:
+    // pacote com 6 unidades.
+    return 6;
+  }
+
+  int calcularQuantidadeUnidades({
+    required String? produtoDescricao,
+    required int quantidadePacotes,
+  }) {
+    final quantidadePorPacote = unidadesPorPacote(produtoDescricao);
+
+    return quantidadePacotes * quantidadePorPacote;
   }
 
   int get quantidadeTotalMes {
@@ -128,44 +251,95 @@ class HistoricoRetiradasController extends GetxController {
     );
   }
 
+  int get quantidadeTotalUnidadesMes {
+    return resumoProdutos.fold<int>(
+      0,
+          (total, produto) {
+        return total +
+            calcularQuantidadeUnidades(
+              produtoDescricao: produto.produtoDescricao,
+              quantidadePacotes: produto.quantidadeTotal,
+            );
+      },
+    );
+  }
+
+  int quantidadeTotalUnidadesRetirada(
+      HistoricoRetiradaModel retirada,
+      ) {
+    var total = 0;
+
+    for (final produto in retirada.produtos) {
+      total += calcularQuantidadeUnidades(
+        produtoDescricao: produto.produtoDescricao,
+        quantidadePacotes: produto.quantidade,
+      );
+    }
+
+    return total;
+  }
+
   void pesquisar(String value) {
     termoPesquisa.value = value;
+    paginaAtual.value = 1;
   }
 
   void limparPesquisa() {
     pesquisaController.clear();
     termoPesquisa.value = '';
+    paginaAtual.value = 1;
   }
 
   Future<void> buscar() async {
     final anoMes = anoMesController.text.trim();
 
     if (!_anoMesValido(anoMes)) {
-      _mostrarAviso('Informe o Ano/Mês no formato AAAAMM. Exemplo: 202606.');
+      _mostrarAviso(
+        'Informe o Ano/Mês no formato AAAAMM. Exemplo: 202606.',
+      );
       return;
     }
 
     carregando.value = true;
 
     try {
+      if (unidadeIdLogada.value <= 0) {
+        await carregarPermissao();
+      }
+
       final result = await _retiradaService.listarPorAnoMes(
         anoMes: anoMes,
       );
 
       if (result is Success<List<HistoricoRetiradaModel>>) {
-        retiradas.value = result.data;
+        if (unidadeIdLogada.value <= 0) {
+          retiradas.clear();
+          paginaAtual.value = 1;
+          return;
+        }
+
+        retiradas.value = result.data
+            .where(
+              (retirada) => retirada.unidadeId == unidadeIdLogada.value,
+        )
+            .toList();
+
+        paginaAtual.value = 1;
         return;
       }
 
       if (result is Failure<List<HistoricoRetiradaModel>>) {
         retiradas.clear();
+        paginaAtual.value = 1;
         _mostrarErro(result.errorMessage);
         return;
       }
 
       retiradas.clear();
-    } catch (e) {
+      paginaAtual.value = 1;
+    } catch (_) {
       retiradas.clear();
+      paginaAtual.value = 1;
       _mostrarErro('Erro inesperado ao buscar histórico.');
     } finally {
       carregando.value = false;

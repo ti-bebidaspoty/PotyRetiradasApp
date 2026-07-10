@@ -295,16 +295,23 @@ class ColaboradoresController extends GetxController {
     final unidadeLogada = unidadeIdLogada.value;
 
     if (unidadeLogada == null || unidadeLogada <= 0) {
-      _mostrarErro('Não foi possível identificar a unidade do usuário logado.');
+      _mostrarErro(
+        'Não foi possível identificar a unidade do usuário logado.',
+      );
       return;
     }
 
-    if (!criando && colaboradorSelecionado.value!.unidadeId != unidadeLogada) {
-      _mostrarAviso('Você só pode alterar colaboradores da sua unidade.');
+    if (!criando &&
+        colaboradorSelecionado.value!.unidadeId != unidadeLogada) {
+      _mostrarAviso(
+        'Você só pode alterar colaboradores da sua unidade.',
+      );
       return;
     }
 
-    final codigoAlternativoTexto = codigoAlternativoController.text.trim();
+    final codigoAlternativoTexto =
+    codigoAlternativoController.text.trim();
+
     final codigoAlternativo = codigoAlternativoTexto.isEmpty
         ? null
         : int.tryParse(codigoAlternativoTexto);
@@ -330,8 +337,11 @@ class ColaboradoresController extends GetxController {
       return;
     }
 
-    if (codigoAlternativoTexto.isNotEmpty && codigoAlternativo == null) {
-      _mostrarAviso('Informe um código alternativo válido.');
+    if (codigoAlternativoTexto.isNotEmpty &&
+        codigoAlternativo == null) {
+      _mostrarAviso(
+        'Informe um código alternativo válido.',
+      );
       return;
     }
 
@@ -345,34 +355,40 @@ class ColaboradoresController extends GetxController {
 
     salvando.value = true;
 
-    final result = criando
-        ? await _colaboradorService.criar(model)
-        : await _colaboradorService.editar(
-      colaboradorSelecionado.value!.colaboradorId,
-      model,
-    );
-
-    salvando.value = false;
-
-    if (result is Success<ColaboradorModel>) {
-      Get.back();
-      await listar();
-
-      Get.snackbar(
-        'Sucesso',
-        criando
-            ? 'Colaborador criado com sucesso.'
-            : 'Colaborador atualizado com sucesso.',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.green.shade100,
-        colorText: Colors.green.shade900,
+    try {
+      final result = criando
+          ? await _colaboradorService.criar(model)
+          : await _colaboradorService.editar(
+        colaboradorSelecionado.value!.colaboradorId,
+        model,
       );
 
-      return;
-    }
+      if (result is Success<ColaboradorModel>) {
+        await listar();
 
-    if (result is Failure<ColaboradorModel>) {
-      _mostrarErro(result.errorMessage);
+        await _fecharSnackbarAntesDeVoltar();
+
+        Get.back();
+
+        Get.snackbar(
+          'Sucesso',
+          criando
+              ? 'Colaborador criado com sucesso.'
+              : 'Colaborador atualizado com sucesso.',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.green.shade100,
+          colorText: Colors.green.shade900,
+        );
+
+        return;
+      }
+
+      if (result is Failure<ColaboradorModel>) {
+        _mostrarErro(result.errorMessage);
+        return;
+      }
+    } finally {
+      salvando.value = false;
     }
   }
 
@@ -448,5 +464,11 @@ class ColaboradoresController extends GetxController {
       backgroundColor: Colors.red.shade100,
       colorText: Colors.red.shade900,
     );
+  }
+
+  Future<void> _fecharSnackbarAntesDeVoltar() async {
+    if (Get.isSnackbarOpen) {
+      await Get.closeCurrentSnackbar();
+    }
   }
 }

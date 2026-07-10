@@ -50,20 +50,27 @@ class HomeController extends GetxController {
     carregandoResumo.value = true;
 
     try {
+      if (unidadeId.value <= 0) {
+        await carregarUsuario();
+      }
+
+      final unidadeUsuarioLogado = unidadeId.value;
+
+      if (unidadeUsuarioLogado <= 0) {
+        retiradasMes.clear();
+        return;
+      }
+
       final result = await _retiradaMensalService.listarPorAnoMes(
         anoMes: anoMes,
       );
 
       if (result is Success<List<HistoricoRetiradaModel>>) {
-        var lista = result.data;
+        final listaFiltrada = result.data
+            .where((retirada) => retirada.unidadeId == unidadeUsuarioLogado)
+            .toList();
 
-        if (!administrador.value && unidadeId.value > 0) {
-          lista = lista
-              .where((retirada) => retirada.unidadeId == unidadeId.value)
-              .toList();
-        }
-
-        retiradasMes.value = lista;
+        retiradasMes.value = listaFiltrada;
         return;
       }
 
@@ -114,6 +121,32 @@ class HomeController extends GetxController {
     );
 
     return lista;
+  }
+
+  int unidadesPorPacoteProduto(
+      ProdutoResumoHistoricoModel produto,
+      ) {
+    final descricao =
+    (produto.produtoDescricao ?? '')
+        .trim()
+        .toLowerCase();
+
+    // cerveja = pacote com 12 unidades
+    if (descricao.contains('cerveja')) {
+      return 12;
+    }
+
+    // Demais produtos = pacote com 6 unidades
+    return 6;
+  }
+
+  int quantidadeTotalUnidadesProduto(
+      ProdutoResumoHistoricoModel produto,
+      ) {
+    final unidadesPorPacote =
+    unidadesPorPacoteProduto(produto);
+
+    return produto.quantidadeTotal * unidadesPorPacote;
   }
 
   String get anoMesAtualFormatado {

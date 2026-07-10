@@ -226,7 +226,9 @@ class UsuariosController extends GetxController {
     }
 
     if (senha.isNotEmpty && senha.length < 6) {
-      _mostrarAviso('A senha deve possuir no mínimo 6 caracteres.');
+      _mostrarAviso(
+        'A senha deve possuir no mínimo 6 caracteres.',
+      );
       return;
     }
 
@@ -255,8 +257,11 @@ class UsuariosController extends GetxController {
       );
 
       if (result is Success<UsuarioModel>) {
-        Get.back();
         await listar();
+
+        await _fecharSnackbarAntesDeVoltar();
+
+        Get.back();
 
         Get.snackbar(
           'Sucesso',
@@ -273,9 +278,16 @@ class UsuariosController extends GetxController {
 
       if (result is Failure<UsuarioModel>) {
         _mostrarErro(result.errorMessage);
+        return;
       }
     } finally {
       salvando.value = false;
+    }
+  }
+
+  Future<void> _fecharSnackbarAntesDeVoltar() async {
+    if (Get.isSnackbarOpen) {
+      await Get.closeCurrentSnackbar();
     }
   }
 

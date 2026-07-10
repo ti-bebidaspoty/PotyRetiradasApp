@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-
+import 'package:flutter/foundation.dart';
 import 'package:potyretiradasapp/data/models/historico_retirada_model.dart';
+import 'package:potyretiradasapp/routes/app_routes.dart';
 import 'package:potyretiradasapp/ui/pages/retiradas/historico_retiradas_controller.dart';
 
 class HistoricoRetiradasPage extends StatelessWidget {
@@ -23,18 +24,24 @@ class HistoricoRetiradasPage extends StatelessWidget {
         return Scaffold(
           backgroundColor: corFundo,
           appBar: AppBar(
-            title: const Text(
+            title: kIsWeb
+                ? null
+                : const Text(
               'Histórico de Retiradas',
               style: TextStyle(
                 fontWeight: FontWeight.w900,
                 letterSpacing: -0.5,
               ),
             ),
+
             backgroundColor: corFundo,
             foregroundColor: corTextoPrincipal,
             elevation: 0,
             centerTitle: false,
-            actions: [
+
+            actions: kIsWeb
+                ? null
+                : [
               Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: CircleAvatar(
@@ -96,7 +103,7 @@ class _HistoricoContent extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1180),
             child: Obx(() {
-              final retiradas = controller.retiradasFiltradas;
+              final retiradas = controller.retiradasPaginadas;
               final resumo = controller.resumoProdutos;
 
               if (isDesktop) {
@@ -116,17 +123,24 @@ class _HistoricoContent extends StatelessWidget {
                               const SizedBox(height: 20),
                               _ResumoGeralCard(controller: controller),
                               const SizedBox(height: 20),
-                              _ResumoProdutosCard(resumo: resumo),
-                              const SizedBox(height: 20),
-                              _PesquisaCard(controller: controller),
+                              _ResumoProdutosCard(
+                                resumo: resumo,
+                                controller: controller,
+                              ),
                             ],
                           ),
                         ),
                         const SizedBox(width: 24),
                         Expanded(
-                          child: _RetiradasPainel(
-                            retiradas: retiradas,
-                            controller: controller,
+                          child: Column(
+                            children: [
+                              _PesquisaCard(controller: controller),
+                              const SizedBox(height: 16),
+                              _RetiradasPainel(
+                                retiradas: retiradas,
+                                controller: controller,
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -142,7 +156,10 @@ class _HistoricoContent extends StatelessWidget {
                   const SizedBox(height: 24),
                   _ResumoGeralCard(controller: controller),
                   const SizedBox(height: 24),
-                  _ResumoProdutosCard(resumo: resumo),
+                  _ResumoProdutosCard(
+                    resumo: resumo,
+                    controller: controller,
+                  ),
                   const SizedBox(height: 24),
                   _PesquisaCard(controller: controller),
                   const SizedBox(height: 16),
@@ -269,7 +286,7 @@ class _RetiradasPainel extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  '${retiradas.length} retirada(s) encontrada(s)',
+                  '${controller.totalRetiradasFiltradas} retirada(s) encontrada(s)',
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
@@ -284,7 +301,7 @@ class _RetiradasPainel extends StatelessWidget {
 
         if (retiradas.isEmpty)
           const _HistoricoVazio()
-        else
+        else ...[
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -297,6 +314,12 @@ class _RetiradasPainel extends StatelessWidget {
               );
             },
           ),
+
+          if (controller.totalPaginas > 1) ...[
+            const SizedBox(height: 22),
+            _PaginacaoHistorico(controller: controller),
+          ],
+        ],
       ],
     );
 
@@ -323,6 +346,87 @@ class _RetiradasPainel extends StatelessWidget {
     );
   }
 }
+
+class _PaginacaoHistorico extends StatelessWidget {
+  final HistoricoRetiradasController controller;
+
+  const _PaginacaoHistorico({
+    required this.controller,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final paginaAtual = controller.paginaAtual.value;
+      final totalPaginas = controller.totalPaginas;
+
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF9FAFB),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: Column(
+          children: [
+            Text(
+              'Exibindo ${controller.indiceInicialPagina} a '
+                  '${controller.indiceFinalPagina} de '
+                  '${controller.totalRetiradasFiltradas}',
+              style: TextStyle(
+                color: Colors.grey.shade600,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton(
+                  tooltip: 'Página anterior',
+                  onPressed: controller.possuiPaginaAnterior
+                      ? controller.paginaAnterior
+                      : null,
+                  icon: const Icon(Icons.chevron_left_rounded),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: HistoricoRetiradasPage.verdePoty,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '$paginaAtual / $totalPaginas',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  tooltip: 'Próxima página',
+                  onPressed: controller.possuiProximaPagina
+                      ? controller.proximaPagina
+                      : null,
+                  icon: const Icon(Icons.chevron_right_rounded),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    });
+  }
+}
+
 
 class _HistoricoVazio extends StatelessWidget {
   const _HistoricoVazio();
@@ -864,12 +968,28 @@ class _AnoMesPickerBottomSheetState extends State<_AnoMesPickerBottomSheet> {
 class _ResumoGeralCard extends StatelessWidget {
   final HistoricoRetiradasController controller;
 
-  const _ResumoGeralCard({required this.controller});
+  const _ResumoGeralCard({
+    required this.controller,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Obx(
-          () => Container(
+    return Obx(() {
+      // Lê as variáveis reativas diretamente
+      // dentro do escopo do Obx.
+      final quantidadeRetiradas =
+          controller.retiradasFiltradas.length;
+
+      final quantidadePacotes =
+          controller.quantidadeTotalMes;
+
+      final quantidadeUnidades =
+          controller.quantidadeTotalUnidadesMes;
+
+      final anoMesFormatado =
+          controller.anoMesFormatado;
+
+      return Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
@@ -883,7 +1003,8 @@ class _ResumoGeralCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
-              color: HistoricoRetiradasPage.verdePoty.withOpacity(0.24),
+              color: HistoricoRetiradasPage.verdePoty
+                  .withOpacity(0.24),
               blurRadius: 16,
               offset: const Offset(0, 8),
             ),
@@ -898,7 +1019,8 @@ class _ResumoGeralCard extends StatelessWidget {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: Colors.white.withOpacity(0.20),
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius:
+                    BorderRadius.circular(16),
                   ),
                   child: const Icon(
                     Icons.auto_graph_rounded,
@@ -906,20 +1028,26 @@ class _ResumoGeralCard extends StatelessWidget {
                     size: 28,
                   ),
                 ),
+
                 const SizedBox(width: 14),
+
                 Expanded(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment:
+                    CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Resumo de ${controller.anoMesFormatado}',
+                        'Resumo de $anoMesFormatado',
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.9),
+                          color: Colors.white
+                              .withOpacity(0.9),
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
                         ),
                       ),
+
                       const SizedBox(height: 2),
+
                       const Text(
                         'Total do Período',
                         style: TextStyle(
@@ -933,32 +1061,90 @@ class _ResumoGeralCard extends StatelessWidget {
                 ),
               ],
             ),
+
             const SizedBox(height: 22),
-            Row(
-              children: [
-                Expanded(
-                  child: _ResumoMiniBox(
-                    titulo: 'Retiradas',
-                    valor: controller.retiradasFiltradas.length.toString(),
-                    icon: Icons.receipt_long_rounded,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _ResumoMiniBox(
-                    titulo: 'Itens',
-                    valor: controller.quantidadeTotalMes.toString(),
-                    icon: Icons.inventory_2_rounded,
-                  ),
-                ),
-              ],
+
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final usarLinhaUnica =
+                    constraints.maxWidth >= 520;
+
+                final retiradasBox = _ResumoMiniBox(
+                  titulo: 'Retiradas',
+                  valor:
+                  quantidadeRetiradas.toString(),
+                  icon: Icons.receipt_long_rounded,
+                );
+
+                final pacotesBox = _ResumoMiniBox(
+                  titulo: 'Pacotes',
+                  valor:
+                  quantidadePacotes.toString(),
+                  icon: Icons.inventory_2_rounded,
+                );
+
+                final unidadesBox = _ResumoMiniBox(
+                  titulo: 'Unidades',
+                  valor:
+                  quantidadeUnidades.toString(),
+                  icon: Icons.local_drink_rounded,
+                );
+
+                if (usarLinhaUnica) {
+                  return Row(
+                    children: [
+                      Expanded(
+                        child: retiradasBox,
+                      ),
+
+                      const SizedBox(width: 10),
+
+                      Expanded(
+                        child: pacotesBox,
+                      ),
+
+                      const SizedBox(width: 10),
+
+                      Expanded(
+                        child: unidadesBox,
+                      ),
+                    ],
+                  );
+                }
+
+                return Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: retiradasBox,
+                        ),
+
+                        const SizedBox(width: 10),
+
+                        Expanded(
+                          child: pacotesBox,
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    SizedBox(
+                      width: double.infinity,
+                      child: unidadesBox,
+                    ),
+                  ],
+                );
+              },
             ),
           ],
         ),
-      ),
-    );
+      );
+    });
   }
 }
+
 
 class _ResumoMiniBox extends StatelessWidget {
   final String titulo;
@@ -1015,13 +1201,15 @@ class _ResumoMiniBox extends StatelessWidget {
 
 class _ResumoProdutosCard extends StatelessWidget {
   final List<ProdutoResumoHistoricoModel> resumo;
+  final HistoricoRetiradasController controller;
 
-  const _ResumoProdutosCard({required this.resumo});
+  const _ResumoProdutosCard({
+    required this.resumo,
+    required this.controller,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final quantidadeExibida = resumo.length > 8 ? 8 : resumo.length;
-
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -1081,14 +1269,17 @@ class _ResumoProdutosCard extends StatelessWidget {
             ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: quantidadeExibida,
+              itemCount: resumo.length,
               separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 final produto = resumo[index];
-                return _ProdutoResumoItem(produto: produto);
+                return _ProdutoResumoItem(
+                  produto: produto,
+                  controller: controller,
+                );
               },
             ),
-            if (resumo.length > quantidadeExibida) ...[
+            if (resumo.length > resumo.length) ...[
               const SizedBox(height: 14),
               Container(
                 width: double.infinity,
@@ -1098,7 +1289,7 @@ class _ResumoProdutosCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
-                  '+${resumo.length - quantidadeExibida} produto(s) no total',
+                  '+${resumo.length - resumo.length} produto(s) no total',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Colors.grey.shade600,
@@ -1117,10 +1308,26 @@ class _ResumoProdutosCard extends StatelessWidget {
 
 class _ProdutoResumoItem extends StatelessWidget {
   final ProdutoResumoHistoricoModel produto;
-  const _ProdutoResumoItem({required this.produto});
+  final HistoricoRetiradasController controller;
+
+  const _ProdutoResumoItem({
+    required this.produto,
+    required this.controller,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final quantidadePacotes = produto.quantidadeTotal;
+
+    final quantidadePorPacote = controller.unidadesPorPacote(
+      produto.produtoDescricao,
+    );
+
+    final quantidadeUnidades = controller.calcularQuantidadeUnidades(
+      produtoDescricao: produto.produtoDescricao,
+      quantidadePacotes: quantidadePacotes,
+    );
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -1128,6 +1335,7 @@ class _ProdutoResumoItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
             padding: const EdgeInsets.all(8),
@@ -1135,7 +1343,11 @@ class _ProdutoResumoItem extends StatelessWidget {
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.local_drink_rounded, color: HistoricoRetiradasPage.verdePoty, size: 20),
+            child: const Icon(
+              Icons.local_drink_rounded,
+              color: HistoricoRetiradasPage.verdePoty,
+              size: 20,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1144,38 +1356,84 @@ class _ProdutoResumoItem extends StatelessWidget {
               children: [
                 Text(
                   produto.produtoDescricao ?? produto.produtoId,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    height: 1.2,
+                  ),
                 ),
+                const SizedBox(height: 4),
                 Text(
                   'ID: ${produto.produtoId}',
-                  style: TextStyle(color: Colors.grey.shade500, fontSize: 11, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    color: Colors.grey.shade500,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '1 pacote = $quantidadePorPacote unidades',
+                  style: TextStyle(
+                    color: Colors.grey.shade500,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: HistoricoRetiradasPage.verdePoty.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
-              produto.quantidadeTotal.toString(),
-              style: const TextStyle(
-                color: HistoricoRetiradasPage.verdePoty,
-                fontWeight: FontWeight.w900,
-                fontSize: 15,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: HistoricoRetiradasPage.verdePoty.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Text(
+                  '$quantidadePacotes pct',
+                  style: const TextStyle(
+                    color: HistoricoRetiradasPage.verdePoty,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13,
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(height: 5),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.blue.withOpacity(0.10),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Text(
+                  '$quantidadeUnidades un',
+                  style: const TextStyle(
+                    color: Colors.blue,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 }
+
 
 class _PesquisaCard extends StatelessWidget {
   final HistoricoRetiradasController controller;
@@ -1252,6 +1510,8 @@ class _RetiradaCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final totalUnidades = controller.quantidadeTotalUnidadesRetirada(retirada);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
@@ -1268,7 +1528,10 @@ class _RetiradaCard extends StatelessWidget {
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
-          tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          tilePadding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 8,
+          ),
           childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           leading: Container(
             padding: const EdgeInsets.all(10),
@@ -1276,46 +1539,156 @@ class _RetiradaCard extends StatelessWidget {
               color: HistoricoRetiradasPage.verdePoty.withOpacity(0.1),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.receipt_long_rounded, color: HistoricoRetiradasPage.verdePoty, size: 24),
+            child: const Icon(
+              Icons.receipt_long_rounded,
+              color: HistoricoRetiradasPage.verdePoty,
+              size: 24,
+            ),
           ),
           title: Text(
             retirada.colaboradorNome ?? 'Colaborador',
-            style: const TextStyle(fontWeight: FontWeight.w800, color: HistoricoRetiradasPage.corTextoPrincipal),
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              color: HistoricoRetiradasPage.corTextoPrincipal,
+            ),
           ),
           subtitle: Text(
-            '${controller.formatarData(retirada.dataHora)} • Total: ${retirada.quantidadeTotal}',
-            style: TextStyle(color: Colors.grey.shade500, fontWeight: FontWeight.w600, fontSize: 13),
+            '${controller.formatarData(retirada.dataHora)} '
+                '• ${retirada.quantidadeTotal} pct '
+                '• $totalUnidades un',
+            style: TextStyle(
+              color: Colors.grey.shade500,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
           ),
           children: [
             const Divider(height: 1, thickness: 0.5),
             const SizedBox(height: 16),
-            _LinhaInfo(label: 'Retirado por', value: retirada.retiradoPor ?? '-'),
-            _LinhaInfo(label: 'Operador', value: retirada.operador),
-            _LinhaInfo(label: 'Unidade', value: retirada.unidadeDescricao ?? retirada.unidadeId.toString()),
+            _LinhaInfo(
+              label: 'Retirado por',
+              value: retirada.retiradoPor ?? '-',
+            ),
+            _LinhaInfo(
+              label: 'Operador',
+              value: retirada.operador,
+            ),
+            _LinhaInfo(
+              label: 'Unidade',
+              value: retirada.unidadeDescricao ?? retirada.unidadeId.toString(),
+            ),
             const SizedBox(height: 20),
             const Text(
               'PRODUTOS',
-              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: Colors.grey, letterSpacing: 1.2),
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 11,
+                color: Colors.grey,
+                letterSpacing: 1.2,
+              ),
             ),
             const SizedBox(height: 12),
-            ...retirada.produtos.map(
-              (produto) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+            ...retirada.produtos.map((produto) {
+              final quantidadePacotes = produto.quantidade;
+
+              final quantidadePorPacote = controller.unidadesPorPacote(
+                produto.produtoDescricao,
+              );
+
+              final quantidadeUnidades = controller.calcularQuantidadeUnidades(
+                produtoDescricao: produto.produtoDescricao,
+                quantidadePacotes: quantidadePacotes,
+              );
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.circle, size: 6, color: HistoricoRetiradasPage.verdePoty),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        produto.produtoDescricao ?? produto.produtoId,
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                    const Padding(
+                      padding: EdgeInsets.only(top: 6),
+                      child: Icon(
+                        Icons.circle,
+                        size: 6,
+                        color: HistoricoRetiradasPage.verdePoty,
                       ),
                     ),
-                    Text(
-                      '${produto.quantidade} un',
-                      style: const TextStyle(fontWeight: FontWeight.w800, color: HistoricoRetiradasPage.verdePoty),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            produto.produtoDescricao ?? produto.produtoId,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '1 pacote = $quantidadePorPacote unidades',
+                            style: TextStyle(
+                              color: Colors.grey.shade500,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '$quantidadePacotes pct',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            color: HistoricoRetiradasPage.verdePoty,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '$quantidadeUnidades un',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: Colors.blue.shade700,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
+                ),
+              );
+            }),
+
+            const SizedBox(height: 16),
+
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => Get.toNamed(
+                  AppRoutes.editarRetiradaComId(
+                    retirada.retiradaMensalId,
+                  ),
+                  arguments: retirada,
+                ),
+                icon: const Icon(Icons.edit_rounded, size: 18),
+                label: const Text(
+                  'Editar Produtos',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: HistoricoRetiradasPage.verdePoty,
+                  side: BorderSide(
+                    color: HistoricoRetiradasPage.verdePoty.withOpacity(0.4),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
               ),
             ),
@@ -1325,6 +1698,7 @@ class _RetiradaCard extends StatelessWidget {
     );
   }
 }
+
 
 class _LinhaInfo extends StatelessWidget {
   final String label;

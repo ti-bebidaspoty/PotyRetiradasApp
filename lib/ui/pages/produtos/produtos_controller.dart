@@ -294,8 +294,6 @@ class ProdutosController extends GetxController {
                 border: OutlineInputBorder(),
               ),
 
-              // Importante:
-              // Não grava o código aqui, porque senão o Cancelar não funciona.
               onSubmitted: (_) {
                 focusNode.requestFocus();
               },
@@ -373,7 +371,9 @@ class ProdutosController extends GetxController {
     }
 
     if (criando && produtoId.length > 8) {
-      _mostrarAviso('O código do produto deve possuir no máximo 8 caracteres.');
+      _mostrarAviso(
+        'O código do produto deve possuir no máximo 8 caracteres.',
+      );
       return;
     }
 
@@ -399,6 +399,8 @@ class ProdutosController extends GetxController {
         if (result is Success<ProdutoModel>) {
           await listar();
 
+          await _fecharSnackbarAntesDeVoltar();
+
           Get.back();
 
           Get.snackbar(
@@ -423,8 +425,11 @@ class ProdutosController extends GetxController {
         );
 
         if (result is Success<void>) {
-          Get.back();
           await listar();
+
+          await _fecharSnackbarAntesDeVoltar();
+
+          Get.back();
 
           Get.snackbar(
             'Sucesso',
@@ -512,5 +517,11 @@ class ProdutosController extends GetxController {
       backgroundColor: Colors.red.shade100,
       colorText: Colors.red.shade900,
     );
+  }
+
+  Future<void> _fecharSnackbarAntesDeVoltar() async {
+    if (Get.isSnackbarOpen) {
+      await Get.closeCurrentSnackbar();
+    }
   }
 }

@@ -67,4 +67,15 @@ class RetiradaMensalService {
       },
     );
   }
+
+  Future<ResponseModel<HistoricoRetiradaModel>> buscarPorId(
+    String retiradaMensalId,
+  ) async {
+    return ApiHelper.request<HistoricoRetiradaModel>(
+      () => _client.get('/retiradas-mensais/$retiradaMensalId'),
+      fromJson: (data) => HistoricoRetiradaModel.fromJson(
+        (data as Map).cast<String, dynamic>(),
+      ),
+    );
+  }
 }

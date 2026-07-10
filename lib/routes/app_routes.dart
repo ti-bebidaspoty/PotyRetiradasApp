@@ -22,4 +22,9 @@ abstract class AppRoutes {
 
   static const configuracoesMensais = '/configuracoes-mensais';
   static const configuracaoMensalForm = '/configuracoes-mensais/form';
+
+  static const editarRetirada = '/retiradas/editar';
+
+  /// Constrói a URL com o ID para navegar para a tela de edição.
+  static String editarRetiradaComId(String id) => '$editarRetirada/$id';
 }

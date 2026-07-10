@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-
+import 'package:flutter/foundation.dart';
 import 'package:potyretiradasapp/data/models/produto_model.dart';
 import 'package:potyretiradasapp/ui/pages/produtos/produtos_controller.dart';
 
@@ -23,19 +23,24 @@ class ProdutosPage extends StatelessWidget {
         return Scaffold(
           backgroundColor: corFundo,
           appBar: AppBar(
-            title: const Text(
+            title: kIsWeb
+                ? null
+                : const Text(
               'Produtos',
               style: TextStyle(
                 fontWeight: FontWeight.w900,
                 letterSpacing: -0.5,
               ),
             ),
+
             backgroundColor: corFundo,
             foregroundColor: corTextoPrincipal,
             elevation: 0,
-            scrolledUnderElevation: 0,
             centerTitle: false,
-            actions: [
+
+            actions: kIsWeb
+                ? null
+                : [
               Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: CircleAvatar(

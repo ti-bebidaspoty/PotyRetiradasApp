@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-
+import 'package:flutter/foundation.dart';
 import 'package:potyretiradasapp/data/models/usuario_model.dart';
 import 'package:potyretiradasapp/ui/pages/usuarios/usuarios_controller.dart';
 
@@ -23,19 +23,24 @@ class UsuariosPage extends StatelessWidget {
         return Scaffold(
           backgroundColor: corFundo,
           appBar: AppBar(
-            title: const Text(
+            title: kIsWeb
+                ? null
+                : const Text(
               'Usuários',
               style: TextStyle(
                 fontWeight: FontWeight.w900,
                 letterSpacing: -0.5,
               ),
             ),
+
             backgroundColor: corFundo,
             foregroundColor: corTextoPrincipal,
             elevation: 0,
-            scrolledUnderElevation: 0,
             centerTitle: false,
-            actions: [
+
+            actions: kIsWeb
+                ? null
+                : [
               Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: CircleAvatar(

@@ -142,8 +142,12 @@ class TiposController extends GetxController {
     }
 
     final descricao = descricaoController.text.trim();
+
     final quantidadeRetirada =
-        int.tryParse(quantidadeRetiradaController.text.trim()) ?? -1;
+        int.tryParse(
+          quantidadeRetiradaController.text.trim(),
+        ) ??
+            -1;
 
     final criando = tipoSelecionado.value == null;
 
@@ -153,7 +157,9 @@ class TiposController extends GetxController {
     }
 
     if (quantidadeRetirada < 0) {
-      _mostrarAviso('Informe uma quantidade de retirada válida.');
+      _mostrarAviso(
+        'Informe uma quantidade de retirada válida.',
+      );
       return;
     }
 
@@ -164,24 +170,26 @@ class TiposController extends GetxController {
 
     salvando.value = true;
 
-    final result = criando
-        ? await _tipoService.criar(model)
-        : await _tipoService.editar(tipoSelecionado.value!.tipoId, model);
-
-    salvando.value = true;
-
     try {
       final result = criando
           ? await _tipoService.criar(model)
-          : await _tipoService.editar(tipoSelecionado.value!.tipoId, model);
+          : await _tipoService.editar(
+        tipoSelecionado.value!.tipoId,
+        model,
+      );
 
       if (result is Success<TipoModel>) {
-        Get.back();
         await listar();
+
+        await _fecharSnackbarAntesDeVoltar();
+
+        Get.back();
 
         Get.snackbar(
           'Sucesso',
-          criando ? 'Tipo criado com sucesso.' : 'Tipo atualizado com sucesso.',
+          criando
+              ? 'Tipo criado com sucesso.'
+              : 'Tipo atualizado com sucesso.',
           snackPosition: SnackPosition.BOTTOM,
           backgroundColor: Colors.green.shade100,
           colorText: Colors.green.shade900,
@@ -198,9 +206,17 @@ class TiposController extends GetxController {
           backgroundColor: Colors.red.shade100,
           colorText: Colors.red.shade900,
         );
+
+        return;
       }
     } finally {
       salvando.value = false;
+    }
+  }
+
+  Future<void> _fecharSnackbarAntesDeVoltar() async {
+    if (Get.isSnackbarOpen) {
+      await Get.closeCurrentSnackbar();
     }
   }
 

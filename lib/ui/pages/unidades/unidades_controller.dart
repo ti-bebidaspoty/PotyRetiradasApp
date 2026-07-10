@@ -149,7 +149,9 @@ class UnidadesController extends GetxController {
 
     final criando = unidadeSelecionada.value == null;
 
-    final unidadeId = int.tryParse(unidadeIdController.text.trim()) ?? 0;
+    final unidadeId =
+        int.tryParse(unidadeIdController.text.trim()) ?? 0;
+
     final descricao = descricaoController.text.trim();
 
     if (criando && unidadeId <= 0) {
@@ -170,40 +172,53 @@ class UnidadesController extends GetxController {
 
     salvando.value = true;
 
-    final result = criando
-        ? await _unidadeService.criar(model)
-        : await _unidadeService.editar(
-            unidadeSelecionada.value!.unidadeId,
-            model,
-          );
-
-    salvando.value = false;
-
-    if (result is Success<UnidadeModel>) {
-      Get.back();
-      await listar();
-
-      Get.snackbar(
-        'Sucesso',
-        criando
-            ? 'Unidade criada com sucesso.'
-            : 'Unidade atualizada com sucesso.',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.green.shade100,
-        colorText: Colors.green.shade900,
+    try {
+      final result = criando
+          ? await _unidadeService.criar(model)
+          : await _unidadeService.editar(
+        unidadeSelecionada.value!.unidadeId,
+        model,
       );
 
-      return;
+      if (result is Success<UnidadeModel>) {
+        await listar();
+
+        await _fecharSnackbarAntesDeVoltar();
+
+        Get.back();
+
+        Get.snackbar(
+          'Sucesso',
+          criando
+              ? 'Unidade criada com sucesso.'
+              : 'Unidade atualizada com sucesso.',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.green.shade100,
+          colorText: Colors.green.shade900,
+        );
+
+        return;
+      }
+
+      if (result is Failure<UnidadeModel>) {
+        Get.snackbar(
+          'Erro',
+          result.errorMessage,
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.red.shade100,
+          colorText: Colors.red.shade900,
+        );
+
+        return;
+      }
+    } finally {
+      salvando.value = false;
     }
+  }
 
-    if (result is Failure<UnidadeModel>) {
-      Get.snackbar(
-        'Erro',
-        result.errorMessage,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red.shade100,
-        colorText: Colors.red.shade900,
-      );
+  Future<void> _fecharSnackbarAntesDeVoltar() async {
+    if (Get.isSnackbarOpen) {
+      await Get.closeCurrentSnackbar();
     }
   }
 

@@ -22,6 +22,8 @@ import '../ui/pages/colaboradores/colaborador_form.dart';
 import '../ui/pages/colaboradores/colaboradores_controller.dart';
 import '../ui/pages/configuracoes_mensais/configuracao_mensal_form_page.dart';
 import '../ui/pages/configuracoes_mensais/configuracoes_mensais_controller.dart';
+import '../ui/pages/retiradas/editar_retirada_controller.dart';
+import '../ui/pages/retiradas/editar_retirada_page.dart';
 import '../ui/pages/home/home_controller.dart';
 import '../ui/pages/produtos/produto_form.dart';
 import '../ui/pages/produtos/produtos_controller.dart';
@@ -129,6 +131,16 @@ abstract class AppPages {
     GetPage(
       name: AppRoutes.configuracaoMensalForm,
       page: () => const ConfiguracaoMensalFormPage(),
+    ),
+
+    GetPage(
+      name: '${AppRoutes.editarRetirada}/:retiradaMensalId',
+      page: () => const EditarRetiradaPage(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut<EditarRetiradaController>(
+          () => EditarRetiradaController(),
+        );
+      }),
     ),
   ];
 }

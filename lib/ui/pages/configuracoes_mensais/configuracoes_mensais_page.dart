@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-
+import 'package:flutter/foundation.dart';
 import 'package:potyretiradasapp/data/models/configuracao_mensal_produto_model.dart';
 import 'package:potyretiradasapp/ui/pages/configuracoes_mensais/configuracoes_mensais_controller.dart';
 
@@ -23,19 +23,24 @@ class ConfiguracoesMensaisPage extends StatelessWidget {
         return Scaffold(
           backgroundColor: corFundo,
           appBar: AppBar(
-            title: const Text(
-              'Configuração Mensal',
+            title: kIsWeb
+                ? null
+                : const Text(
+              'Configurações Mensais',
               style: TextStyle(
                 fontWeight: FontWeight.w900,
                 letterSpacing: -0.5,
               ),
             ),
+
             backgroundColor: corFundo,
             foregroundColor: corTextoPrincipal,
             elevation: 0,
-            scrolledUnderElevation: 0,
             centerTitle: false,
-            actions: [
+
+            actions: kIsWeb
+                ? null
+                : [
               Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: CircleAvatar(
@@ -133,6 +138,8 @@ class _ConfiguracoesMensaisContent extends StatelessWidget {
                           width: 350,
                           child: Column(
                             children: [
+                              _FiltroAnoMesCard(controller: controller),
+                              const SizedBox(height: 20),
                               _ResumoConfiguracoesCard(controller: controller),
                               const SizedBox(height: 20),
                               _PesquisaConfiguracoesCard(controller: controller),
@@ -150,6 +157,8 @@ class _ConfiguracoesMensaisContent extends StatelessWidget {
                       ],
                     )
                   else ...[
+                    _FiltroAnoMesCard(controller: controller),
+                    const SizedBox(height: 20),
                     _ResumoConfiguracoesCard(controller: controller),
                     const SizedBox(height: 20),
                     _PesquisaConfiguracoesCard(controller: controller),
@@ -793,6 +802,393 @@ class _EstadoVazio extends StatelessWidget {
                 fontWeight: FontWeight.w700,
                 fontSize: 15,
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Filtro Ano/Mês ──────────────────────────────────────────────────────────
+
+class _FiltroAnoMesCard extends StatefulWidget {
+  final ConfiguracoesMensaisController controller;
+
+  const _FiltroAnoMesCard({required this.controller});
+
+  @override
+  State<_FiltroAnoMesCard> createState() => _FiltroAnoMesCardState();
+}
+
+class _FiltroAnoMesCardState extends State<_FiltroAnoMesCard> {
+  @override
+  Widget build(BuildContext context) {
+    final anoMesTexto = _formatarAnoMesTela(
+      widget.controller.filtroAnoMesListaController.text,
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: _FiltroAnoMesActionField(
+        label: 'Ano / Mês',
+        value: anoMesTexto,
+        placeholder: 'Selecionar mês',
+        onTap: () => _abrirSeletorAnoMes(context),
+      ),
+    );
+  }
+
+  Future<void> _abrirSeletorAnoMes(BuildContext context) async {
+    final inicial = _obterAnoMesInicial(
+      widget.controller.filtroAnoMesListaController.text,
+    );
+
+    final selecionado = await showModalBottomSheet<DateTime>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _ConfigAnoMesPickerBottomSheet(dataInicial: inicial),
+    );
+
+    if (selecionado == null) return;
+
+    final mes = selecionado.month.toString().padLeft(2, '0');
+    final anoMes = '${selecionado.year}$mes';
+
+    setState(() {
+      widget.controller.filtroAnoMesListaController.text = anoMes;
+    });
+
+    widget.controller.selecionarFiltroAnoMes(anoMes);
+  }
+
+  DateTime _obterAnoMesInicial(String anoMes) {
+    final texto = anoMes.trim();
+    if (texto.length == 6) {
+      final ano = int.tryParse(texto.substring(0, 4));
+      final mes = int.tryParse(texto.substring(4, 6));
+      if (ano != null && mes != null && mes >= 1 && mes <= 12) {
+        return DateTime(ano, mes, 1);
+      }
+    }
+    final agora = DateTime.now();
+    return DateTime(agora.year, agora.month, 1);
+  }
+
+  String _formatarAnoMesTela(String anoMes) {
+    final texto = anoMes.trim();
+    if (texto.length != 6) return texto;
+    final ano = texto.substring(0, 4);
+    final mes = texto.substring(4, 6);
+    const meses = {
+      '01': 'Janeiro', '02': 'Fevereiro', '03': 'Março',
+      '04': 'Abril',   '05': 'Maio',       '06': 'Junho',
+      '07': 'Julho',   '08': 'Agosto',     '09': 'Setembro',
+      '10': 'Outubro', '11': 'Novembro',   '12': 'Dezembro',
+    };
+    final mesNome = meses[mes];
+    if (mesNome == null) return texto;
+    return '$mesNome / $ano';
+  }
+}
+
+class _FiltroAnoMesActionField extends StatelessWidget {
+  final String label;
+  final String value;
+  final String placeholder;
+  final VoidCallback onTap;
+
+  const _FiltroAnoMesActionField({
+    required this.label,
+    required this.value,
+    required this.placeholder,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final possuiValor = value.trim().isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            color: Colors.grey.shade700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(18),
+            child: Ink(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF9FAFB),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: ConfiguracoesMensaisPage.verdePoty.withOpacity(0.14),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: ConfiguracoesMensaisPage.verdePoty.withOpacity(0.10),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      Icons.calendar_month_rounded,
+                      size: 21,
+                      color: ConfiguracoesMensaisPage.verdePoty,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      possuiValor ? value : placeholder,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.2,
+                        fontWeight: FontWeight.w800,
+                        color: possuiValor
+                            ? ConfiguracoesMensaisPage.corTextoPrincipal
+                            : Colors.grey.shade400,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Icon(
+                    Icons.event_rounded,
+                    size: 22,
+                    color: ConfiguracoesMensaisPage.verdePoty,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ConfigAnoMesPickerBottomSheet extends StatefulWidget {
+  final DateTime dataInicial;
+
+  const _ConfigAnoMesPickerBottomSheet({required this.dataInicial});
+
+  @override
+  State<_ConfigAnoMesPickerBottomSheet> createState() =>
+      _ConfigAnoMesPickerBottomSheetState();
+}
+
+class _ConfigAnoMesPickerBottomSheetState
+    extends State<_ConfigAnoMesPickerBottomSheet> {
+  late int anoSelecionado;
+  late int mesSelecionado;
+
+  final meses = const [
+    'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
+    'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    anoSelecionado = widget.dataInicial.year;
+    mesSelecionado = widget.dataInicial.month;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Container(
+        margin: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(28),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 48,
+              height: 5,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(999),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: ConfiguracoesMensaisPage.verdePoty.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: const Icon(
+                    Icons.calendar_month_rounded,
+                    color: ConfiguracoesMensaisPage.verdePoty,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    'Selecionar Ano / Mês',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      color: ConfiguracoesMensaisPage.corTextoPrincipal,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF9FAFB),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: () => setState(() => anoSelecionado--),
+                    icon: const Icon(Icons.chevron_left_rounded),
+                    color: ConfiguracoesMensaisPage.verdePoty,
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        anoSelecionado.toString(),
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                          color: ConfiguracoesMensaisPage.corTextoPrincipal,
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => setState(() => anoSelecionado++),
+                    icon: const Icon(Icons.chevron_right_rounded),
+                    color: ConfiguracoesMensaisPage.verdePoty,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: meses.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                childAspectRatio: 2.4,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+              ),
+              itemBuilder: (context, index) {
+                final mes = index + 1;
+                final selecionado = mes == mesSelecionado;
+                return InkWell(
+                  onTap: () => setState(() => mesSelecionado = mes),
+                  borderRadius: BorderRadius.circular(16),
+                  child: Ink(
+                    decoration: BoxDecoration(
+                      color: selecionado
+                          ? ConfiguracoesMensaisPage.verdePoty
+                          : const Color(0xFFF3F4F6),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: selecionado
+                            ? ConfiguracoesMensaisPage.verdePoty
+                            : Colors.grey.shade200,
+                      ),
+                    ),
+                    child: Center(
+                      child: Text(
+                        meses[index],
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          color: selecionado
+                              ? Colors.white
+                              : ConfiguracoesMensaisPage.corTextoPrincipal,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.grey.shade700,
+                      side: BorderSide(color: Colors.grey.shade300),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                    ),
+                    child: const Text(
+                      'Cancelar',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.of(context).pop(
+                      DateTime(anoSelecionado, mesSelecionado, 1),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: ConfiguracoesMensaisPage.verdePoty,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                    ),
+                    child: const Text(
+                      'Confirmar',
+                      style: TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

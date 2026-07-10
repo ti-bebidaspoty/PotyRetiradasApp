@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-
+import 'package:flutter/foundation.dart';
 import 'package:potyretiradasapp/data/models/colaborador_model.dart';
 import 'package:potyretiradasapp/ui/pages/colaboradores/colaboradores_controller.dart';
 
@@ -23,19 +23,24 @@ class ColaboradoresPage extends StatelessWidget {
         return Scaffold(
           backgroundColor: corFundo,
           appBar: AppBar(
-            title: const Text(
+            title: kIsWeb
+                ? null
+                : const Text(
               'Colaboradores',
               style: TextStyle(
                 fontWeight: FontWeight.w900,
                 letterSpacing: -0.5,
               ),
             ),
+
             backgroundColor: corFundo,
             foregroundColor: corTextoPrincipal,
             elevation: 0,
-            scrolledUnderElevation: 0,
             centerTitle: false,
-            actions: [
+
+            actions: kIsWeb
+                ? null
+                : [
               Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: CircleAvatar(
@@ -633,7 +638,7 @@ class _ColaboradoresPainel extends StatelessWidget {
             itemCount: colaboradores.length,
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
-              mainAxisExtent: 132,
+              mainAxisExtent: 150,
               crossAxisSpacing: 14,
               mainAxisSpacing: 14,
             ),
@@ -751,11 +756,12 @@ class _ColaboradorCard extends StatelessWidget {
                   children: [
                     Text(
                       colaborador.nome,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 15.5,
+                        height: 1.15,
                         color: ColaboradoresPage.corTextoPrincipal,
                       ),
                     ),

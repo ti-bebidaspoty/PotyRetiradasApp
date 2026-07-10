@@ -333,12 +333,14 @@ class _ProdutoFormCard extends StatelessWidget {
 
           const SizedBox(height: 24),
 
-          _StatusCard(
-            value: controller.produtoAtivo.value,
-            enabled: !visualizacao,
-            onChanged: (value) {
-              controller.produtoAtivo.value = value;
-            },
+          Obx(
+                () => _StatusCard(
+              value: controller.produtoAtivo.value,
+              enabled: !visualizacao,
+              onChanged: (value) {
+                controller.produtoAtivo.value = value;
+              },
+            ),
           ),
         ],
       ),

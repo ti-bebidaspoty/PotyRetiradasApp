@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:potyretiradasapp/data/models/produto_configurado_mes_model.dart';
+import 'package:flutter/foundation.dart';
 import 'package:potyretiradasapp/ui/pages/retiradas/nova_retirada_controller.dart';
 
 class NovaRetiradaPage extends StatelessWidget {
@@ -22,18 +23,24 @@ class NovaRetiradaPage extends StatelessWidget {
         return Scaffold(
           backgroundColor: corFundo,
           appBar: AppBar(
-            title: const Text(
+            title: kIsWeb
+                ? null
+                : const Text(
               'Nova Retirada',
               style: TextStyle(
                 fontWeight: FontWeight.w900,
                 letterSpacing: -0.5,
               ),
             ),
+
             backgroundColor: corFundo,
             foregroundColor: corTextoPrincipal,
             elevation: 0,
             centerTitle: false,
-            actions: [
+
+            actions: kIsWeb
+                ? null
+                : [
               Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: CircleAvatar(
@@ -1116,20 +1123,24 @@ class _SelecioneColaboradorAviso extends StatelessWidget {
 class _ProdutosCard extends StatelessWidget {
   final NovaRetiradaController controller;
 
-  const _ProdutosCard({required this.controller});
+  const _ProdutosCard({
+    required this.controller,
+  });
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final usarGrid = constraints.maxWidth >= 720;
+        final usarGrid = constraints.maxWidth >= 1050;
 
         return Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: Colors.grey.shade200),
+            border: Border.all(
+              color: Colors.grey.shade200,
+            ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withOpacity(0.04),
@@ -1141,44 +1152,128 @@ class _ProdutosCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Cabeçalho
               Row(
                 children: [
                   const Expanded(
                     child: _SectionHeader(
                       icon: Icons.shopping_basket_rounded,
                       title: 'Itens para Retirada',
-                      subtitle: 'Selecione os produtos e quantidades.',
+                      subtitle:
+                      'Selecione os produtos e quantidades.',
                     ),
                   ),
                   const SizedBox(width: 12),
+
+                  // Botão de bipagem continua normalmente
                   Tooltip(
                     message: 'Bipar produto',
                     child: IconButton.filled(
                       onPressed: controller.abrirLeitorProduto,
-                      icon: const Icon(Icons.qr_code_scanner_rounded),
+                      icon: const Icon(
+                        Icons.qr_code_scanner_rounded,
+                      ),
                       style: IconButton.styleFrom(
-                        backgroundColor: NovaRetiradaPage.verdePoty,
+                        backgroundColor:
+                        NovaRetiradaPage.verdePoty,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius:
+                          BorderRadius.circular(14),
                         ),
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
-              Obx(() {
-                final produtos = controller.produtosConfigurados;
 
-                if (produtos.isEmpty) {
+              const SizedBox(height: 18),
+              Obx(
+                    () => TextField(
+                  controller:
+                  controller.pesquisaProdutoController,
+                  onChanged: controller.pesquisarProdutos,
+                  textInputAction: TextInputAction.search,
+                  keyboardType: TextInputType.text,
+                  autocorrect: false,
+                  decoration: InputDecoration(
+                    hintText: 'Pesquisar produto pelo nome...',
+                    hintStyle: TextStyle(
+                      color: Colors.grey.shade500,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search_rounded,
+                      color: NovaRetiradaPage.verdePoty,
+                    ),
+                    suffixIcon:
+                    controller.termoPesquisaProduto.value.isEmpty
+                        ? null
+                        : IconButton(
+                      tooltip: 'Limpar pesquisa',
+                      onPressed:
+                      controller.limparPesquisaProduto,
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: 20,
+                      ),
+                    ),
+                    filled: true,
+                    fillColor: const Color(0xFFF9FAFB),
+                    contentPadding:
+                    const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 15,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius:
+                      BorderRadius.circular(18),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius:
+                      BorderRadius.circular(18),
+                      borderSide: BorderSide(
+                        color: NovaRetiradaPage.verdePoty
+                            .withOpacity(0.12),
+                      ),
+                    ),
+                    focusedBorder:
+                    const OutlineInputBorder(
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(18),
+                      ),
+                      borderSide: BorderSide(
+                        color: NovaRetiradaPage.verdePoty,
+                        width: 1.4,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // Lista de produtos filtrada
+              Obx(() {
+                final todosProdutos =
+                    controller.produtosConfigurados;
+
+                final produtos =
+                    controller.produtosConfiguradosFiltrados;
+
+                // Não existem produtos configurados
+                if (todosProdutos.isEmpty) {
                   return Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       color: Colors.orange.shade50,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: Colors.orange.shade100),
+                      borderRadius:
+                      BorderRadius.circular(18),
+                      border: Border.all(
+                        color: Colors.orange.shade100,
+                      ),
                     ),
                     child: Column(
                       children: [
@@ -1200,32 +1295,88 @@ class _ProdutosCard extends StatelessWidget {
                   );
                 }
 
-                if (usarGrid) {
-                  return GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: produtos.length,
-                    gridDelegate:
-                    const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisExtent: 112,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
+                // Existem produtos, mas nenhum corresponde à pesquisa
+                if (produtos.isEmpty) {
+                  return Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF9FAFB),
+                      borderRadius:
+                      BorderRadius.circular(18),
+                      border: Border.all(
+                        color: Colors.grey.shade200,
+                      ),
                     ),
-                    itemBuilder: (context, index) {
-                      return _ProdutoRetiradaItem(
-                        controller: controller,
-                        produto: produtos[index],
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.search_off_rounded,
+                          size: 38,
+                          color: Colors.grey.shade400,
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Nenhum produto encontrado',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 15,
+                            color: NovaRetiradaPage
+                                .corTextoPrincipal,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Tente pesquisar por outro nome.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.grey.shade500,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                // Desktop / Web
+                //
+                // Usamos Wrap em vez de GridView com altura fixa.
+                // Assim o card cresce conforme o tamanho do nome.
+                if (usarGrid) {
+                  return LayoutBuilder(
+                    builder: (context, gridConstraints) {
+                      final larguraItem =
+                          (gridConstraints.maxWidth - 12) / 2;
+
+                      return Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          for (final produto in produtos)
+                            SizedBox(
+                              width: larguraItem,
+                              child: _ProdutoRetiradaItem(
+                                controller: controller,
+                                produto: produto,
+                              ),
+                            ),
+                        ],
                       );
                     },
                   );
                 }
 
+                // App / Mobile
                 return ListView.separated(
                   shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
+                  physics:
+                  const NeverScrollableScrollPhysics(),
                   itemCount: produtos.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  separatorBuilder: (_, __) =>
+                  const SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     return _ProdutoRetiradaItem(
                       controller: controller,
@@ -1254,11 +1405,14 @@ class _ProdutoRetiradaItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      final quantidade = controller.quantidadeProduto(produto.produtoId);
+      final quantidade =
+      controller.quantidadeProduto(produto.produtoId);
+
       final isSelected = quantidade > 0;
 
       return Container(
-        padding: const EdgeInsets.all(12),
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: isSelected
               ? NovaRetiradaPage.verdePoty.withOpacity(0.05)
@@ -1270,76 +1424,171 @@ class _ProdutoRetiradaItem extends StatelessWidget {
                 : Colors.grey.shade200,
           ),
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _ImagemProduto(produto: produto, isSelected: isSelected),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    produto.produtoDescricao,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+            // Parte superior:
+            // imagem + informações do produto
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _ImagemProduto(
+                  produto: produto,
+                  isSelected: isSelected,
+                ),
+
+                const SizedBox(width: 14),
+
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                    children: [
+                      // Nome completo
+                      Text(
+                        produto.produtoDescricao,
+                        softWrap: true,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 15,
+                          height: 1.25,
+                          color: isSelected
+                              ? NovaRetiradaPage.verdePoty
+                              : NovaRetiradaPage
+                              .corTextoPrincipal,
+                        ),
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      // Código
+                      Row(
+                        crossAxisAlignment:
+                        CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.tag_rounded,
+                            size: 15,
+                            color: Colors.grey.shade500,
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              'Cód: ${produto.produtoId}',
+                              softWrap: true,
+                              style: TextStyle(
+                                color: Colors.grey.shade600,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 5),
+
+                      // Limite
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.tune_rounded,
+                            size: 15,
+                            color: Colors.grey.shade500,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            'Limite: ${produto.minimo}-${produto.maximo}',
+                            style: TextStyle(
+                              color: Colors.grey.shade600,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 14),
+
+            // Divisor visual
+            Container(
+              height: 1,
+              color: Colors.grey.shade200,
+            ),
+
+            const SizedBox(height: 12),
+
+            // Parte inferior:
+            // texto + contador
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Quantidade',
                     style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 15,
+                      color: Colors.grey.shade600,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
                       color: isSelected
                           ? NovaRetiradaPage.verdePoty
-                          : NovaRetiradaPage.corTextoPrincipal,
+                          .withOpacity(0.20)
+                          : Colors.grey.shade200,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Cód: ${produto.produtoId} • Limite: ${produto.minimo}-${produto.maximo}',
-                    style: TextStyle(
-                      color: Colors.grey.shade500,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.grey.shade200),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _CounterButton(
-                    icon: Icons.remove_rounded,
-                    onPressed: isSelected
-                        ? () => controller.decrementarProduto(produto)
-                        : null,
-                  ),
-                  SizedBox(
-                    width: 30,
-                    child: Text(
-                      quantidade.toString(),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 16,
-                        color: isSelected
-                            ? NovaRetiradaPage.verdePoty
-                            : NovaRetiradaPage.corTextoPrincipal,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _CounterButton(
+                        icon: Icons.remove_rounded,
+                        onPressed: isSelected
+                            ? () => controller
+                            .decrementarProduto(produto)
+                            : null,
                       ),
-                    ),
+
+                      Container(
+                        constraints: const BoxConstraints(
+                          minWidth: 38,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          quantidade.toString(),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 16,
+                            color: isSelected
+                                ? NovaRetiradaPage.verdePoty
+                                : NovaRetiradaPage
+                                .corTextoPrincipal,
+                          ),
+                        ),
+                      ),
+
+                      _CounterButton(
+                        icon: Icons.add_rounded,
+                        onPressed: () => controller
+                            .incrementarProduto(produto),
+                        isPrimary: true,
+                      ),
+                    ],
                   ),
-                  _CounterButton(
-                    icon: Icons.add_rounded,
-                    onPressed: () => controller.incrementarProduto(produto),
-                    isPrimary: true,
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ],
         ),
