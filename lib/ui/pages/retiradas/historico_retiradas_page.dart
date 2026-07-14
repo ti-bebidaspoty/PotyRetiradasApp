@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:flutter/foundation.dart';
+import 'package:potyretiradasapp/core/utils/numero_formatter.dart';
 import 'package:potyretiradasapp/data/models/historico_retirada_model.dart';
 import 'package:potyretiradasapp/routes/app_routes.dart';
 import 'package:potyretiradasapp/ui/pages/retiradas/historico_retiradas_controller.dart';
+import 'package:potyretiradasapp/ui/widgets/ano_mes_picker_card.dart';
 
 class HistoricoRetiradasPage extends StatelessWidget {
   const HistoricoRetiradasPage({super.key});
@@ -42,6 +44,50 @@ class HistoricoRetiradasPage extends StatelessWidget {
             actions: kIsWeb
                 ? null
                 : [
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: CircleAvatar(
+                  backgroundColor: Colors.white,
+                  child: IconButton(
+                    onPressed: () =>
+                        Get.toNamed(AppRoutes.colaboradoresSemRetirada),
+                    icon: const Icon(Icons.person_off_outlined),
+                    color: verdePoty,
+                    tooltip: 'Colaboradores sem retirada',
+                  ),
+                ),
+              ),
+              Obx(() {
+                final gerando = controller.gerandoPdf.value;
+                final possuiDados =
+                    controller.resumoProdutosRelatorio.isNotEmpty;
+
+                return Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: CircleAvatar(
+                    backgroundColor: Colors.white,
+                    child: IconButton(
+                      onPressed: gerando || !possuiDados
+                          ? null
+                          : controller.gerarRelatorioMensalPdf,
+                      icon: gerando
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: verdePoty,
+                              ),
+                            )
+                          : Icon(
+                              Icons.picture_as_pdf_rounded,
+                              color: possuiDados ? verdePoty : Colors.grey,
+                            ),
+                      tooltip: 'Gerar PDF',
+                    ),
+                  ),
+                );
+              }),
               Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: CircleAvatar(
@@ -119,7 +165,11 @@ class _HistoricoContent extends StatelessWidget {
                           width: 360,
                           child: Column(
                             children: [
-                              _FiltroAnoMesCard(controller: controller),
+                              AnoMesPickerCard(
+                                anoMesController:
+                                    controller.anoMesController,
+                                onBuscar: controller.buscar,
+                              ),
                               const SizedBox(height: 20),
                               _ResumoGeralCard(controller: controller),
                               const SizedBox(height: 20),
@@ -152,7 +202,10 @@ class _HistoricoContent extends StatelessWidget {
 
               return Column(
                 children: [
-                  _FiltroAnoMesCard(controller: controller),
+                  AnoMesPickerCard(
+                    anoMesController: controller.anoMesController,
+                    onBuscar: controller.buscar,
+                  ),
                   const SizedBox(height: 24),
                   _ResumoGeralCard(controller: controller),
                   const SizedBox(height: 24),
@@ -215,6 +268,109 @@ class _HistoricoDesktopTopBar extends StatelessWidget {
             ],
           ),
         ),
+        Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            onTap: () => Get.toNamed(AppRoutes.colaboradoresSemRetirada),
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 13,
+              ),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: const Row(
+                children: [
+                  Icon(
+                    Icons.person_off_outlined,
+                    color: HistoricoRetiradasPage.verdePoty,
+                    size: 20,
+                  ),
+                  SizedBox(width: 8),
+                  Text(
+                    'Não retiraram',
+                    style: TextStyle(
+                      color: HistoricoRetiradasPage.verdePoty,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Obx(() {
+          final gerando = controller.gerandoPdf.value;
+          final possuiDados =
+              controller.resumoProdutosRelatorio.isNotEmpty;
+
+          return Tooltip(
+            message: possuiDados
+                ? 'Gerar relatório PDF do mês selecionado'
+                : 'Sem dados para gerar relatório',
+            child: Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              child: InkWell(
+                onTap: gerando || !possuiDados
+                    ? null
+                    : controller.gerarRelatorioMensalPdf,
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 13,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: gerando || !possuiDados
+                          ? Colors.grey.shade200
+                          : HistoricoRetiradasPage.verdePoty
+                              .withOpacity(0.30),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      gerando
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: HistoricoRetiradasPage.verdePoty,
+                              ),
+                            )
+                          : Icon(
+                              Icons.picture_as_pdf_rounded,
+                              color: possuiDados
+                                  ? HistoricoRetiradasPage.verdePoty
+                                  : Colors.grey,
+                              size: 20,
+                            ),
+                      const SizedBox(width: 8),
+                      Text(
+                        gerando ? 'Salvando...' : 'Gerar PDF',
+                        style: TextStyle(
+                          color: gerando || !possuiDados
+                              ? Colors.grey
+                              : HistoricoRetiradasPage.verdePoty,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+        const SizedBox(width: 12),
         Material(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
@@ -1072,21 +1228,21 @@ class _ResumoGeralCard extends StatelessWidget {
                 final retiradasBox = _ResumoMiniBox(
                   titulo: 'Retiradas',
                   valor:
-                  quantidadeRetiradas.toString(),
+                  NumeroFormatter.quantidade(quantidadeRetiradas),
                   icon: Icons.receipt_long_rounded,
                 );
 
                 final pacotesBox = _ResumoMiniBox(
                   titulo: 'Pacotes',
                   valor:
-                  quantidadePacotes.toString(),
+                  NumeroFormatter.quantidade(quantidadePacotes),
                   icon: Icons.inventory_2_rounded,
                 );
 
                 final unidadesBox = _ResumoMiniBox(
                   titulo: 'Unidades',
                   valor:
-                  quantidadeUnidades.toString(),
+                  NumeroFormatter.quantidade(quantidadeUnidades),
                   icon: Icons.local_drink_rounded,
                 );
 
@@ -1399,7 +1555,7 @@ class _ProdutoResumoItem extends StatelessWidget {
                   borderRadius: BorderRadius.circular(9),
                 ),
                 child: Text(
-                  '$quantidadePacotes pct',
+                  '${NumeroFormatter.quantidade(quantidadePacotes)} pct',
                   style: const TextStyle(
                     color: HistoricoRetiradasPage.verdePoty,
                     fontWeight: FontWeight.w900,
@@ -1418,7 +1574,7 @@ class _ProdutoResumoItem extends StatelessWidget {
                   borderRadius: BorderRadius.circular(9),
                 ),
                 child: Text(
-                  '$quantidadeUnidades un',
+                  '${NumeroFormatter.quantidade(quantidadeUnidades)} un',
                   style: const TextStyle(
                     color: Colors.blue,
                     fontWeight: FontWeight.w900,
@@ -1554,8 +1710,8 @@ class _RetiradaCard extends StatelessWidget {
           ),
           subtitle: Text(
             '${controller.formatarData(retirada.dataHora)} '
-                '• ${retirada.quantidadeTotal} pct '
-                '• $totalUnidades un',
+                '• ${NumeroFormatter.quantidade(retirada.quantidadeTotal)} pct '
+                '• ${NumeroFormatter.quantidade(totalUnidades)} un',
             style: TextStyle(
               color: Colors.grey.shade500,
               fontWeight: FontWeight.w600,
@@ -1642,7 +1798,7 @@ class _RetiradaCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          '$quantidadePacotes pct',
+                          '${NumeroFormatter.quantidade(quantidadePacotes)} pct',
                           style: const TextStyle(
                             fontWeight: FontWeight.w900,
                             color: HistoricoRetiradasPage.verdePoty,
@@ -1650,7 +1806,7 @@ class _RetiradaCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '$quantidadeUnidades un',
+                          '${NumeroFormatter.quantidade(quantidadeUnidades)} un',
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: Colors.blue.shade700,

@@ -25,6 +25,8 @@ abstract class AppRoutes {
 
   static const editarRetirada = '/retiradas/editar';
 
+  static const colaboradoresSemRetirada = '/colaboradores-sem-retirada';
+
   /// Constrói a URL com o ID para navegar para a tela de edição.
   static String editarRetiradaComId(String id) => '$editarRetirada/$id';
 }

@@ -3,13 +3,18 @@ import 'package:get/get.dart';
 
 import 'package:potyretiradasapp/data/models/historico_retirada_model.dart';
 import 'package:potyretiradasapp/data/models/response_model.dart';
+import 'package:potyretiradasapp/data/services/arquivo_service.dart';
 import 'package:potyretiradasapp/data/services/prefs.dart';
+import 'package:potyretiradasapp/data/services/relatorio_retiradas_pdf_service.dart';
 import 'package:potyretiradasapp/data/services/retirada_mensal_service.dart';
 
 class HistoricoRetiradasController extends GetxController {
   final _retiradaService = RetiradaMensalService();
+  final _relatorioPdfService = RelatorioRetiradasPdfService();
+  final _arquivoService = ArquivoService();
 
   final carregando = false.obs;
+  final gerandoPdf = false.obs;
 
   final anoMesController = TextEditingController();
   final pesquisaController = TextEditingController();
@@ -221,6 +226,38 @@ class HistoricoRetiradasController extends GetxController {
     return lista;
   }
 
+  List<ProdutoResumoHistoricoModel> get resumoProdutosRelatorio {
+    final acumulado = <String, ProdutoResumoHistoricoModel>{};
+
+    for (final retirada in retiradas) {
+      for (final produto in retirada.produtos) {
+        final existente = acumulado[produto.produtoId];
+
+        if (existente == null) {
+          acumulado[produto.produtoId] = ProdutoResumoHistoricoModel(
+            produtoId: produto.produtoId,
+            produtoDescricao: produto.produtoDescricao,
+            quantidadeTotal: produto.quantidade,
+          );
+        } else {
+          acumulado[produto.produtoId] = existente.copyWith(
+            quantidadeTotal: existente.quantidadeTotal + produto.quantidade,
+          );
+        }
+      }
+    }
+
+    final lista = acumulado.values.toList();
+
+    lista.sort(
+      (a, b) => (a.produtoDescricao ?? a.produtoId).compareTo(
+        b.produtoDescricao ?? b.produtoId,
+      ),
+    );
+
+    return lista;
+  }
+
   int unidadesPorPacote(String? produtoDescricao) {
     final descricao = (produtoDescricao ?? '').trim().toLowerCase();
 
@@ -393,6 +430,89 @@ class HistoricoRetiradasController extends GetxController {
     }
 
     return ano >= 2000 && ano <= 2100 && mes >= 1 && mes <= 12;
+  }
+
+  String get nomeArquivoRelatorio {
+    final anoMes = anoMesController.text.trim();
+
+    if (anoMes.length != 6) {
+      return 'relatorio_retiradas';
+    }
+
+    final ano = anoMes.substring(0, 4);
+    final mes = anoMes.substring(4, 6);
+
+    return 'relatorio_retiradas_${mes}_$ano';
+  }
+
+  Future<void> gerarRelatorioMensalPdf() async {
+    if (gerandoPdf.value) {
+      return;
+    }
+
+    final anoMes = anoMesController.text.trim();
+
+    if (!_anoMesValido(anoMes)) {
+      _mostrarAviso(
+        'Informe o Ano/Mês no formato AAAAMM. Exemplo: 202606.',
+      );
+      return;
+    }
+
+    final produtos = resumoProdutosRelatorio;
+
+    if (produtos.isEmpty) {
+      _mostrarAviso(
+        'Não existem retiradas para gerar o relatório do período selecionado.',
+      );
+      return;
+    }
+
+    gerandoPdf.value = true;
+
+    try {
+      final unidadeDescricao = retiradas.isNotEmpty
+          ? (retiradas.first.unidadeDescricao ??
+              'Unidade ${unidadeIdLogada.value}')
+          : 'Unidade ${unidadeIdLogada.value}';
+
+      final bytes = await _relatorioPdfService.gerarRelatorioMensal(
+        anoMes: anoMes,
+        anoMesFormatado: anoMesFormatado,
+        unidadeDescricao: unidadeDescricao,
+        produtos: produtos,
+        unidadesPorPacote: unidadesPorPacote,
+      );
+
+      final resultado = await _arquivoService.salvarPdf(
+        bytes: bytes,
+        nomeArquivoSemExtensao: nomeArquivoRelatorio,
+      );
+
+      if (resultado == null) {
+        Get.snackbar(
+          'Salvamento cancelado',
+          'O arquivo não foi salvo.',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return;
+      }
+
+      Get.snackbar(
+        'Relatório salvo',
+        'O arquivo $nomeArquivoRelatorio.pdf foi salvo com sucesso.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.green.shade100,
+        colorText: Colors.green.shade900,
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Erro ao salvar o relatório: $error');
+      debugPrintStack(stackTrace: stackTrace);
+
+      _mostrarErro('Não foi possível salvar o relatório mensal.');
+    } finally {
+      gerandoPdf.value = false;
+    }
   }
 
   void _mostrarAviso(String mensagem) {

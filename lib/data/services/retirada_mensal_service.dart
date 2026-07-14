@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import 'package:potyretiradasapp/data/helpers/api_helper.dart';
+import 'package:potyretiradasapp/data/models/colaborador_nao_retirou_model.dart';
 import 'package:potyretiradasapp/data/models/historico_retirada_model.dart';
 import 'package:potyretiradasapp/data/models/produto_configurado_mes_model.dart';
 import 'package:potyretiradasapp/data/models/response_model.dart';
@@ -76,6 +77,31 @@ class RetiradaMensalService {
       fromJson: (data) => HistoricoRetiradaModel.fromJson(
         (data as Map).cast<String, dynamic>(),
       ),
+    );
+  }
+
+  Future<ResponseModel<List<ColaboradorNaoRetirouModel>>>
+      listarColaboradoresQueNaoRetiraram({
+    required String anoMes,
+    required int unidadeId,
+  }) async {
+    return ApiHelper.request<List<ColaboradorNaoRetirouModel>>(
+      () => _client.get(
+        '/retiradas-mensais/ano-mes/$anoMes/'
+        'unidade/$unidadeId/'
+        'colaboradores-nao-retiraram',
+      ),
+      fromJson: (data) {
+        final list = (data as List?) ?? [];
+
+        return list
+            .map(
+              (item) => ColaboradorNaoRetirouModel.fromJson(
+                (item as Map).cast<String, dynamic>(),
+              ),
+            )
+            .toList();
+      },
     );
   }
 }
