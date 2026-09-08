@@ -41,6 +41,37 @@ class ConfiguracoesMensaisPage extends StatelessWidget {
             actions: kIsWeb
                 ? null
                 : [
+              Obx(() {
+                final gerando = controller.gerandoPdf.value;
+                final possuiDados =
+                    controller.configuracoesRelatorio.isNotEmpty;
+
+                return Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: CircleAvatar(
+                    backgroundColor: Colors.white,
+                    child: IconButton(
+                      onPressed: gerando || !possuiDados
+                          ? null
+                          : controller.gerarRelatorioMensalPdf,
+                      icon: gerando
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: verdePoty,
+                              ),
+                            )
+                          : Icon(
+                              Icons.picture_as_pdf_rounded,
+                              color: possuiDados ? verdePoty : Colors.grey,
+                            ),
+                      tooltip: 'Gerar PDF',
+                    ),
+                  ),
+                );
+              }),
               Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: CircleAvatar(
@@ -239,6 +270,72 @@ class _DesktopTopBar extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(width: 12),
+        Obx(() {
+          final gerando = controller.gerandoPdf.value;
+          final possuiDados = controller.configuracoesRelatorio.isNotEmpty;
+
+          return Tooltip(
+            message: possuiDados
+                ? 'Gerar relatório PDF do mês selecionado'
+                : 'Sem dados para gerar relatório',
+            child: Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              child: InkWell(
+                onTap: gerando || !possuiDados
+                    ? null
+                    : controller.gerarRelatorioMensalPdf,
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 13,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: gerando || !possuiDados
+                          ? Colors.grey.shade200
+                          : ConfiguracoesMensaisPage.verdePoty
+                              .withOpacity(0.30),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      gerando
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: ConfiguracoesMensaisPage.verdePoty,
+                              ),
+                            )
+                          : Icon(
+                              Icons.picture_as_pdf_rounded,
+                              color: possuiDados
+                                  ? ConfiguracoesMensaisPage.verdePoty
+                                  : Colors.grey,
+                              size: 20,
+                            ),
+                      const SizedBox(width: 8),
+                      Text(
+                        gerando ? 'Salvando...' : 'Gerar PDF',
+                        style: TextStyle(
+                          color: gerando || !possuiDados
+                              ? Colors.grey
+                              : ConfiguracoesMensaisPage.verdePoty,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
         const SizedBox(width: 12),
         Obx(
               () => controller.administradorLogado.value

@@ -217,6 +217,17 @@ class ConfiguracaoMensalFormPage extends StatelessWidget {
 
     final mes = selecionado.month.toString().padLeft(2, '0');
     controller.anoMesController.text = '${selecionado.year}$mes';
+
+    final produtoIdAtual = controller.produtoIdSelecionado.value;
+    if (produtoIdAtual != null) {
+      final disponiveis = controller
+          .produtosDisponiveisParaAnoMes(controller.anoMesController.text)
+          .map((produto) => produto.produtoId);
+
+      if (!disponiveis.contains(produtoIdAtual)) {
+        controller.produtoIdSelecionado.value = null;
+      }
+    }
   }
 
   Future<void> _abrirSeletorProduto(
@@ -229,7 +240,8 @@ class ConfiguracaoMensalFormPage extends StatelessWidget {
       backgroundColor: Colors.transparent,
       builder: (_) {
         return _ProdutoPickerBottomSheet(
-          produtos: controller.produtos,
+          produtos: controller
+              .produtosDisponiveisParaAnoMes(controller.anoMesController.text),
           produtoIdSelecionado: controller.produtoIdSelecionado.value,
         );
       },

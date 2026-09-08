@@ -5,9 +5,11 @@ import 'package:potyretiradasapp/data/models/configuracao_mensal_produto_model.d
 import 'package:potyretiradasapp/data/models/produto_model.dart';
 import 'package:potyretiradasapp/data/models/response_model.dart';
 import 'package:potyretiradasapp/data/models/unidade_model.dart';
+import 'package:potyretiradasapp/data/services/arquivo_service.dart';
 import 'package:potyretiradasapp/data/services/configuracao_mensal_produto_service.dart';
 import 'package:potyretiradasapp/data/services/prefs.dart';
 import 'package:potyretiradasapp/data/services/produto_service.dart';
+import 'package:potyretiradasapp/data/services/relatorio_configuracoes_mensais_pdf_service.dart';
 import 'package:potyretiradasapp/data/services/unidade_service.dart';
 import 'package:potyretiradasapp/routes/app_routes.dart';
 
@@ -15,6 +17,8 @@ class ConfiguracoesMensaisController extends GetxController {
   final _configuracaoService = ConfiguracaoMensalProdutoService();
   final _unidadeService = UnidadeService();
   final _produtoService = ProdutoService();
+  final _relatorioPdfService = RelatorioConfiguracoesMensaisPdfService();
+  final _arquivoService = ArquivoService();
 
   final configuracoes = <ConfiguracaoMensalProdutoModel>[].obs;
   final unidades = <UnidadeModel>[].obs;
@@ -22,6 +26,7 @@ class ConfiguracoesMensaisController extends GetxController {
 
   final carregando = false.obs;
   final salvando = false.obs;
+  final gerandoPdf = false.obs;
   final administradorLogado = false.obs;
   final unidadeIdLogada = RxnInt();
 
@@ -239,6 +244,24 @@ class ConfiguracoesMensaisController extends GetxController {
     Get.toNamed(AppRoutes.configuracaoMensalForm);
   }
 
+  // Produtos que ainda não possuem configuração cadastrada para o anoMes/unidade informados.
+  List<ProdutoModel> produtosDisponiveisParaAnoMes(String anoMes) {
+    final unidadeId = unidadeIdSelecionada.value;
+    final configuracaoAtual = configuracaoSelecionada.value;
+
+    final produtosConfigurados = configuracoes
+        .where((c) =>
+    c.anoMes == anoMes &&
+        c.unidadeId == unidadeId &&
+        c.configuracaoMensalId != configuracaoAtual?.configuracaoMensalId)
+        .map((c) => c.produtoId)
+        .toSet();
+
+    return produtos
+        .where((p) => !produtosConfigurados.contains(p.produtoId))
+        .toList();
+  }
+
   void preencherFormulario(ConfiguracaoMensalProdutoModel configuracao) {
     anoMesController.text = configuracao.anoMes;
     unidadeIdSelecionada.value = configuracao.unidadeId;
@@ -421,6 +444,116 @@ class ConfiguracoesMensaisController extends GetxController {
 
     if (result is Failure<void>) {
       _mostrarErro(result.errorMessage);
+    }
+  }
+
+  // Configurações do ano/mês filtrado, ordenadas por produto, usadas no relatório PDF.
+  List<ConfiguracaoMensalProdutoModel> get configuracoesRelatorio {
+    final anoMes = filtroAnoMes.value.trim();
+
+    if (!_anoMesValido(anoMes)) {
+      return [];
+    }
+
+    final lista =
+        configuracoes.where((c) => c.anoMes == anoMes).toList();
+
+    lista.sort(
+      (a, b) => (a.produtoDescricao ?? a.produtoId)
+          .toLowerCase()
+          .compareTo((b.produtoDescricao ?? b.produtoId).toLowerCase()),
+    );
+
+    return lista;
+  }
+
+  String get anoMesFormatadoRelatorio {
+    final anoMes = filtroAnoMes.value.trim();
+
+    if (anoMes.length != 6) {
+      return anoMes;
+    }
+
+    return '${anoMes.substring(4, 6)}/${anoMes.substring(0, 4)}';
+  }
+
+  String get nomeArquivoRelatorio {
+    final anoMes = filtroAnoMes.value.trim();
+
+    if (anoMes.length != 6) {
+      return 'configuracoes_mensais';
+    }
+
+    final ano = anoMes.substring(0, 4);
+    final mes = anoMes.substring(4, 6);
+
+    return 'configuracoes_mensais_${mes}_$ano';
+  }
+
+  Future<void> gerarRelatorioMensalPdf() async {
+    if (gerandoPdf.value) {
+      return;
+    }
+
+    final anoMes = filtroAnoMes.value.trim();
+
+    if (!_anoMesValido(anoMes)) {
+      _mostrarAviso(
+        'Informe o ano/mês no formato AAAAMM. Exemplo: 202606.',
+      );
+      return;
+    }
+
+    final lista = configuracoesRelatorio;
+
+    if (lista.isEmpty) {
+      _mostrarAviso(
+        'Não existem configurações para gerar o relatório do período selecionado.',
+      );
+      return;
+    }
+
+    gerandoPdf.value = true;
+
+    try {
+      final unidadeDescricao = lista.first.unidadeDescricao ??
+          'Unidade ${lista.first.unidadeId}';
+
+      final bytes = await _relatorioPdfService.gerarRelatorioMensal(
+        anoMes: anoMes,
+        anoMesFormatado: anoMesFormatadoRelatorio,
+        unidadeDescricao: unidadeDescricao,
+        configuracoes: lista,
+      );
+
+      final resultado = await _arquivoService.salvarPdf(
+        bytes: bytes,
+        nomeArquivoSemExtensao: nomeArquivoRelatorio,
+      );
+
+      if (resultado == null) {
+        Get.snackbar(
+          'Salvamento cancelado',
+          'O arquivo não foi salvo.',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return;
+      }
+
+      Get.snackbar(
+        'Relatório salvo',
+        'O arquivo $nomeArquivoRelatorio.pdf foi salvo com sucesso.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.green.shade100,
+        colorText: Colors.green.shade900,
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Erro ao salvar o relatório: $error');
+      debugPrintStack(stackTrace: stackTrace);
+
+      _mostrarErro('Não foi possível salvar o relatório de configurações.');
+    } finally {
+      gerandoPdf.value = false;
     }
   }
 
