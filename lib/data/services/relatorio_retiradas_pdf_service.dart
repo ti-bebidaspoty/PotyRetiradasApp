@@ -15,6 +15,8 @@ class RelatorioRetiradasPdfService {
     required String unidadeDescricao,
     required List<ProdutoResumoHistoricoModel> produtos,
     required int Function(String?) unidadesPorPacote,
+    String? periodoFormatado,
+    Map<DateTime, List<ProdutoResumoHistoricoModel>>? produtosPorDia,
   }) async {
     final doc = pw.Document();
 
@@ -23,12 +25,12 @@ class RelatorioRetiradasPdfService {
 
     final totalPacotes = produtos.fold<int>(
       0,
-      (acc, p) => acc + p.quantidadeTotal,
+          (acc, p) => acc + p.quantidadeTotal,
     );
     final totalUnidades = produtos.fold<int>(
       0,
-      (acc, p) =>
-          acc + p.quantidadeTotal * unidadesPorPacote(p.produtoDescricao),
+          (acc, p) =>
+      acc + p.quantidadeTotal * unidadesPorPacote(p.produtoDescricao),
     );
 
     pw.MemoryImage? logo;
@@ -51,6 +53,7 @@ class RelatorioRetiradasPdfService {
 
     doc.addPage(
       pw.MultiPage(
+        maxPages: produtosPorDia == null ? 20 : 1000,
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.symmetric(horizontal: 40, vertical: 40),
         header: (_) => _construirCabecalho(
@@ -58,10 +61,57 @@ class RelatorioRetiradasPdfService {
           unidadeDescricao: unidadeDescricao,
           dataGeracao: dataGeracao,
           logo: logo,
+          periodoFormatado: periodoFormatado,
         ),
         footer: _construirRodape,
         build: (context) => [
           pw.SizedBox(height: 18),
+          if (produtosPorDia != null) ...[
+            for (final dia in produtosPorDia.entries) ...[
+              pw.Text(
+                '${dia.key.day.toString().padLeft(2, '0')}/'
+                    '${dia.key.month.toString().padLeft(2, '0')}/${dia.key.year}',
+                style: pw.TextStyle(fontWeight: pw.FontWeight.bold,
+                    color: _verdePoty, fontSize: 12),
+              ),
+              pw.SizedBox(height: 5),
+              pw.TableHelper.fromTextArray(
+                context: context,
+                headers: [
+                  'Produto - ${dia.key.day.toString().padLeft(2, '0')}/'
+                      '${dia.key.month.toString().padLeft(2, '0')}/${dia.key.year}',
+                  'Pacotes', 'Unid./Pacote', 'Total Unidades',
+                ],
+                data: [
+                  for (final p in dia.value)
+                    [p.produtoDescricao ?? p.produtoId,
+                      NumeroFormatter.quantidade(p.quantidadeTotal),
+                      NumeroFormatter.quantidade(unidadesPorPacote(p.produtoDescricao)),
+                      NumeroFormatter.quantidade(p.quantidadeTotal * unidadesPorPacote(p.produtoDescricao))],
+                  ['Total do dia',
+                    NumeroFormatter.quantidade(dia.value.fold<int>(0, (t, p) => t + p.quantidadeTotal)),
+                    '-',
+                    NumeroFormatter.quantidade(dia.value.fold<int>(0, (t, p) => t + p.quantidadeTotal * unidadesPorPacote(p.produtoDescricao)))],
+                ],
+                headerDecoration: const pw.BoxDecoration(color: _verdePoty),
+                headerStyle: pw.TextStyle(color: PdfColors.white,
+                    fontWeight: pw.FontWeight.bold, fontSize: 10),
+                cellStyle: pw.TextStyle(fontSize: 10),
+                cellAlignments: {0: pw.Alignment.centerLeft,
+                  1: pw.Alignment.centerRight, 2: pw.Alignment.centerRight,
+                  3: pw.Alignment.centerRight},
+                columnWidths: {0: const pw.FlexColumnWidth(4),
+                  1: const pw.FlexColumnWidth(2), 2: const pw.FlexColumnWidth(2),
+                  3: const pw.FlexColumnWidth(2)},
+                border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
+              ),
+              pw.SizedBox(height: 16),
+            ],
+            pw.Text('Resumo consolidado do período',
+                style: pw.TextStyle(fontWeight: pw.FontWeight.bold,
+                    color: _verdePoty, fontSize: 13)),
+            pw.SizedBox(height: 8),
+          ],
           pw.TableHelper.fromTextArray(
             context: context,
             headers: [
@@ -112,6 +162,7 @@ class RelatorioRetiradasPdfService {
     required String unidadeDescricao,
     required String dataGeracao,
     required pw.MemoryImage? logo,
+    String? periodoFormatado,
   }) {
     return pw.Container(
       padding: const pw.EdgeInsets.only(bottom: 14),
@@ -132,7 +183,9 @@ class RelatorioRetiradasPdfService {
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
                 pw.Text(
-                  'RELATÓRIO MENSAL DE RETIRADAS',
+                  periodoFormatado == null
+                      ? 'RELATÓRIO MENSAL DE RETIRADAS'
+                      : 'RELATÓRIO DIÁRIO DE RETIRADAS',
                   style: pw.TextStyle(
                     fontSize: 15,
                     fontWeight: pw.FontWeight.bold,
@@ -141,7 +194,9 @@ class RelatorioRetiradasPdfService {
                 ),
                 pw.SizedBox(height: 4),
                 pw.Text(
-                  'Referência: $anoMesFormatado',
+                  periodoFormatado == null
+                      ? 'Referência: $anoMesFormatado'
+                      : 'Período: $periodoFormatado',
                   style: pw.TextStyle(fontSize: 10),
                 ),
                 pw.Text(

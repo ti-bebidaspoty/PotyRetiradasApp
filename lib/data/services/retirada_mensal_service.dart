@@ -69,11 +69,36 @@ class RetiradaMensalService {
     );
   }
 
+  Future<ResponseModel<List<HistoricoRetiradaModel>>> listarPorPeriodo({
+    required DateTime dataInicial,
+    required DateTime dataFinal,
+  }) async {
+    String dataApi(DateTime data) =>
+        '${data.year.toString().padLeft(4, '0')}-'
+            '${data.month.toString().padLeft(2, '0')}-'
+            '${data.day.toString().padLeft(2, '0')}';
+
+    return ApiHelper.request<List<HistoricoRetiradaModel>>(
+          () => _client.get(
+        '/retiradas-mensais/periodo',
+        queryParameters: {
+          'dataInicial': dataApi(dataInicial),
+          'dataFinal': dataApi(dataFinal),
+        },
+      ),
+      fromJson: (data) => ((data as List?) ?? [])
+          .map((item) => HistoricoRetiradaModel.fromJson(
+        (item as Map).cast<String, dynamic>(),
+      ))
+          .toList(),
+    );
+  }
+
   Future<ResponseModel<HistoricoRetiradaModel>> buscarPorId(
-    String retiradaMensalId,
-  ) async {
+      String retiradaMensalId,
+      ) async {
     return ApiHelper.request<HistoricoRetiradaModel>(
-      () => _client.get('/retiradas-mensais/$retiradaMensalId'),
+          () => _client.get('/retiradas-mensais/$retiradaMensalId'),
       fromJson: (data) => HistoricoRetiradaModel.fromJson(
         (data as Map).cast<String, dynamic>(),
       ),
@@ -81,15 +106,15 @@ class RetiradaMensalService {
   }
 
   Future<ResponseModel<List<ColaboradorNaoRetirouModel>>>
-      listarColaboradoresQueNaoRetiraram({
+  listarColaboradoresQueNaoRetiraram({
     required String anoMes,
     required int unidadeId,
   }) async {
     return ApiHelper.request<List<ColaboradorNaoRetirouModel>>(
-      () => _client.get(
+          () => _client.get(
         '/retiradas-mensais/ano-mes/$anoMes/'
-        'unidade/$unidadeId/'
-        'colaboradores-nao-retiraram',
+            'unidade/$unidadeId/'
+            'colaboradores-nao-retiraram',
       ),
       fromJson: (data) {
         final list = (data as List?) ?? [];
@@ -97,9 +122,9 @@ class RetiradaMensalService {
         return list
             .map(
               (item) => ColaboradorNaoRetirouModel.fromJson(
-                (item as Map).cast<String, dynamic>(),
-              ),
-            )
+            (item as Map).cast<String, dynamic>(),
+          ),
+        )
             .toList();
       },
     );

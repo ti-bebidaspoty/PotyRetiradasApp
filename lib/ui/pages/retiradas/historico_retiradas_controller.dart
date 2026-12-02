@@ -15,6 +15,61 @@ class HistoricoRetiradasController extends GetxController {
 
   final carregando = false.obs;
   final gerandoPdf = false.obs;
+  final periodoSelecionado = Rxn<DateTimeRange>();
+  bool _buscandoHistorico = false;
+
+  String formatarDia(DateTime data) =>
+      '${data.day.toString().padLeft(2, '0')}/'
+          '${data.month.toString().padLeft(2, '0')}/${data.year}';
+
+  String get referenciaRelatorio {
+    final periodo = periodoSelecionado.value;
+    return periodo == null
+        ? anoMesFormatado
+        : '${formatarDia(periodo.start)} a ${formatarDia(periodo.end)}';
+  }
+
+  Future<void> selecionarPeriodo(DateTimeRange periodo) async {
+    if (carregando.value || gerandoPdf.value) return;
+    periodoSelecionado.value = periodo;
+    await buscar();
+  }
+
+  Future<void> buscarMensal() async {
+    if (carregando.value || gerandoPdf.value) return;
+    periodoSelecionado.value = null;
+    await buscar();
+  }
+
+  Map<DateTime, List<ProdutoResumoHistoricoModel>> get resumoDiario =>
+      _agruparPorDia(retiradasFiltradas);
+
+  Map<DateTime, List<ProdutoResumoHistoricoModel>> _agruparPorDia(
+      Iterable<HistoricoRetiradaModel> lista,
+      ) {
+    final dias = <DateTime, Map<String, ProdutoResumoHistoricoModel>>{};
+    for (final retirada in lista) {
+      final data = retirada.dataHora;
+      if (data == null) continue; // Validação realizada na consulta.
+      final dia = DateTime(data.year, data.month, data.day);
+      final produtos = dias.putIfAbsent(dia, () => {});
+      for (final produto in retirada.produtos) {
+        final anterior = produtos[produto.produtoId];
+        produtos[produto.produtoId] = ProdutoResumoHistoricoModel(
+          produtoId: produto.produtoId,
+          produtoDescricao: produto.produtoDescricao ?? anterior?.produtoDescricao,
+          quantidadeTotal: (anterior?.quantidadeTotal ?? 0) + produto.quantidade,
+        );
+      }
+    }
+    final datas = dias.keys.toList()..sort();
+    return {
+      for (final dia in datas)
+        dia: dias[dia]!.values.toList()
+          ..sort((a, b) => (a.produtoDescricao ?? a.produtoId)
+              .compareTo(b.produtoDescricao ?? b.produtoId)),
+    };
+  }
 
   final anoMesController = TextEditingController();
   final pesquisaController = TextEditingController();
@@ -250,7 +305,7 @@ class HistoricoRetiradasController extends GetxController {
     final lista = acumulado.values.toList();
 
     lista.sort(
-      (a, b) => (a.produtoDescricao ?? a.produtoId).compareTo(
+          (a, b) => (a.produtoDescricao ?? a.produtoId).compareTo(
         b.produtoDescricao ?? b.produtoId,
       ),
     );
@@ -328,15 +383,18 @@ class HistoricoRetiradasController extends GetxController {
   }
 
   Future<void> buscar() async {
+    if (gerandoPdf.value || _buscandoHistorico) return;
+    final periodo = periodoSelecionado.value;
     final anoMes = anoMesController.text.trim();
 
-    if (!_anoMesValido(anoMes)) {
+    if (periodo == null && !_anoMesValido(anoMes)) {
       _mostrarAviso(
         'Informe o Ano/Mês no formato AAAAMM. Exemplo: 202606.',
       );
       return;
     }
 
+    _buscandoHistorico = true;
     carregando.value = true;
 
     try {
@@ -344,8 +402,11 @@ class HistoricoRetiradasController extends GetxController {
         await carregarPermissao();
       }
 
-      final result = await _retiradaService.listarPorAnoMes(
-        anoMes: anoMes,
+      final result = periodo == null
+          ? await _retiradaService.listarPorAnoMes(anoMes: anoMes)
+          : await _retiradaService.listarPorPeriodo(
+        dataInicial: periodo.start,
+        dataFinal: periodo.end,
       );
 
       if (result is Success<List<HistoricoRetiradaModel>>) {
@@ -361,6 +422,10 @@ class HistoricoRetiradasController extends GetxController {
         )
             .toList();
 
+        if (periodo != null && retiradas.any((r) => r.dataHora == null)) {
+          retiradas.clear();
+          _mostrarErro('A API retornou retiradas sem data válida.');
+        }
         paginaAtual.value = 1;
         return;
       }
@@ -379,6 +444,7 @@ class HistoricoRetiradasController extends GetxController {
       paginaAtual.value = 1;
       _mostrarErro('Erro inesperado ao buscar histórico.');
     } finally {
+      _buscandoHistorico = false;
       carregando.value = false;
     }
   }
@@ -433,6 +499,12 @@ class HistoricoRetiradasController extends GetxController {
   }
 
   String get nomeArquivoRelatorio {
+    final periodo = periodoSelecionado.value;
+    if (periodo != null) {
+      final inicio = formatarDia(periodo.start).replaceAll('/', '-');
+      final fim = formatarDia(periodo.end).replaceAll('/', '-');
+      return 'relatorio_retiradas_${inicio}_a_$fim';
+    }
     final anoMes = anoMesController.text.trim();
 
     if (anoMes.length != 6) {
@@ -446,13 +518,14 @@ class HistoricoRetiradasController extends GetxController {
   }
 
   Future<void> gerarRelatorioMensalPdf() async {
-    if (gerandoPdf.value) {
+    if (gerandoPdf.value || carregando.value) {
       return;
     }
 
+    final periodo = periodoSelecionado.value;
     final anoMes = anoMesController.text.trim();
 
-    if (!_anoMesValido(anoMes)) {
+    if (periodo == null && !_anoMesValido(anoMes)) {
       _mostrarAviso(
         'Informe o Ano/Mês no formato AAAAMM. Exemplo: 202606.',
       );
@@ -473,7 +546,7 @@ class HistoricoRetiradasController extends GetxController {
     try {
       final unidadeDescricao = retiradas.isNotEmpty
           ? (retiradas.first.unidadeDescricao ??
-              'Unidade ${unidadeIdLogada.value}')
+          'Unidade ${unidadeIdLogada.value}')
           : 'Unidade ${unidadeIdLogada.value}';
 
       final bytes = await _relatorioPdfService.gerarRelatorioMensal(
@@ -482,6 +555,8 @@ class HistoricoRetiradasController extends GetxController {
         unidadeDescricao: unidadeDescricao,
         produtos: produtos,
         unidadesPorPacote: unidadesPorPacote,
+        periodoFormatado: periodo == null ? null : referenciaRelatorio,
+        produtosPorDia: periodo == null ? null : _agruparPorDia(retiradas),
       );
 
       final resultado = await _arquivoService.salvarPdf(
@@ -509,7 +584,7 @@ class HistoricoRetiradasController extends GetxController {
       debugPrint('Erro ao salvar o relatório: $error');
       debugPrintStack(stackTrace: stackTrace);
 
-      _mostrarErro('Não foi possível salvar o relatório mensal.');
+      _mostrarErro('Não foi possível salvar o relatório de retiradas.');
     } finally {
       gerandoPdf.value = false;
     }

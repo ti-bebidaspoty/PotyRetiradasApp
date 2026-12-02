@@ -59,7 +59,7 @@ class HistoricoRetiradasPage extends StatelessWidget {
               ),
               Obx(() {
                 final gerando = controller.gerandoPdf.value;
-                final possuiDados =
+                final possuiDados = !controller.carregando.value &&
                     controller.resumoProdutosRelatorio.isNotEmpty;
 
                 return Padding(
@@ -72,17 +72,17 @@ class HistoricoRetiradasPage extends StatelessWidget {
                           : controller.gerarRelatorioMensalPdf,
                       icon: gerando
                           ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: verdePoty,
-                              ),
-                            )
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: verdePoty,
+                        ),
+                      )
                           : Icon(
-                              Icons.picture_as_pdf_rounded,
-                              color: possuiDados ? verdePoty : Colors.grey,
-                            ),
+                        Icons.picture_as_pdf_rounded,
+                        color: possuiDados ? verdePoty : Colors.grey,
+                      ),
                       tooltip: 'Gerar PDF',
                     ),
                   ),
@@ -165,11 +165,7 @@ class _HistoricoContent extends StatelessWidget {
                           width: 360,
                           child: Column(
                             children: [
-                              AnoMesPickerCard(
-                                anoMesController:
-                                    controller.anoMesController,
-                                onBuscar: controller.buscar,
-                              ),
+                              _FiltroPeriodoCard(controller: controller),
                               const SizedBox(height: 20),
                               _ResumoGeralCard(controller: controller),
                               const SizedBox(height: 20),
@@ -184,6 +180,10 @@ class _HistoricoContent extends StatelessWidget {
                         Expanded(
                           child: Column(
                             children: [
+                              if (controller.periodoSelecionado.value != null) ...[
+                                _ResumoDiarioCard(controller: controller),
+                                const SizedBox(height: 16),
+                              ],
                               _PesquisaCard(controller: controller),
                               const SizedBox(height: 16),
                               _RetiradasPainel(
@@ -202,10 +202,7 @@ class _HistoricoContent extends StatelessWidget {
 
               return Column(
                 children: [
-                  AnoMesPickerCard(
-                    anoMesController: controller.anoMesController,
-                    onBuscar: controller.buscar,
-                  ),
+                  _FiltroPeriodoCard(controller: controller),
                   const SizedBox(height: 24),
                   _ResumoGeralCard(controller: controller),
                   const SizedBox(height: 24),
@@ -214,6 +211,10 @@ class _HistoricoContent extends StatelessWidget {
                     controller: controller,
                   ),
                   const SizedBox(height: 24),
+                  if (controller.periodoSelecionado.value != null) ...[
+                    _ResumoDiarioCard(controller: controller),
+                    const SizedBox(height: 16),
+                  ],
                   _PesquisaCard(controller: controller),
                   const SizedBox(height: 16),
                   _RetiradasPainel(
@@ -229,6 +230,97 @@ class _HistoricoContent extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _FiltroPeriodoCard extends StatelessWidget {
+  final HistoricoRetiradasController controller;
+  const _FiltroPeriodoCard({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final periodo = controller.periodoSelecionado.value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (periodo == null)
+          AnoMesPickerCard(
+            anoMesController: controller.anoMesController,
+            onBuscar: controller.buscarMensal,
+          )
+        else
+          TextButton.icon(
+            onPressed: controller.buscarMensal,
+            icon: const Icon(Icons.calendar_month_rounded),
+            label: const Text('Voltar à consulta mensal'),
+          ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () async {
+            if (controller.gerandoPdf.value || controller.carregando.value) return;
+            final hoje = DateUtils.dateOnly(DateTime.now());
+            final selecionado = await showDateRangePicker(
+              context: context,
+              firstDate: DateTime(2000),
+              lastDate: DateTime(2100, 12, 31),
+              initialDateRange: periodo ?? DateTimeRange(
+                start: DateTime(hoje.year, hoje.month, 1),
+                end: hoje,
+              ),
+              helpText: 'Selecione o período das retiradas',
+              saveText: 'Consultar',
+            );
+            if (selecionado != null) {
+              await controller.selecionarPeriodo(selecionado);
+            }
+          },
+          icon: const Icon(Icons.date_range_rounded),
+          label: Text(periodo == null
+              ? 'Consultar por período'
+              : controller.referenciaRelatorio),
+        ),
+      ],
+    );
+  }
+}
+
+class _ResumoDiarioCard extends StatelessWidget {
+  final HistoricoRetiradasController controller;
+  const _ResumoDiarioCard({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final dias = controller.resumoDiario;
+      return Card(
+        color: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('Retiradas por dia',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 8),
+              if (dias.isEmpty) const Text('Sem retiradas no período.'),
+              for (final dia in dias.entries)
+                ExpansionTile(
+                  key: ValueKey(dia.key),
+                  title: Text(controller.formatarDia(dia.key)),
+                  subtitle: Text(
+                    '${NumeroFormatter.quantidade(dia.value.fold<int>(0, (t, p) => t + p.quantidadeTotal))} pacotes • '
+                        '${NumeroFormatter.quantidade(dia.value.fold<int>(0, (t, p) => t + p.quantidadeTotal * controller.unidadesPorPacote(p.produtoDescricao)))} unidades',
+                  ),
+                  children: [
+                    for (final produto in dia.value)
+                      _ProdutoResumoItem(produto: produto, controller: controller),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      );
+    });
   }
 }
 
@@ -306,12 +398,12 @@ class _HistoricoDesktopTopBar extends StatelessWidget {
         const SizedBox(width: 12),
         Obx(() {
           final gerando = controller.gerandoPdf.value;
-          final possuiDados =
+          final possuiDados = !controller.carregando.value &&
               controller.resumoProdutosRelatorio.isNotEmpty;
 
           return Tooltip(
             message: possuiDados
-                ? 'Gerar relatório PDF do mês selecionado'
+                ? 'Gerar relatório PDF do período selecionado'
                 : 'Sem dados para gerar relatório',
             child: Material(
               color: Colors.white,
@@ -332,27 +424,27 @@ class _HistoricoDesktopTopBar extends StatelessWidget {
                       color: gerando || !possuiDados
                           ? Colors.grey.shade200
                           : HistoricoRetiradasPage.verdePoty
-                              .withOpacity(0.30),
+                          .withOpacity(0.30),
                     ),
                   ),
                   child: Row(
                     children: [
                       gerando
                           ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: HistoricoRetiradasPage.verdePoty,
-                              ),
-                            )
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: HistoricoRetiradasPage.verdePoty,
+                        ),
+                      )
                           : Icon(
-                              Icons.picture_as_pdf_rounded,
-                              color: possuiDados
-                                  ? HistoricoRetiradasPage.verdePoty
-                                  : Colors.grey,
-                              size: 20,
-                            ),
+                        Icons.picture_as_pdf_rounded,
+                        color: possuiDados
+                            ? HistoricoRetiradasPage.verdePoty
+                            : Colors.grey,
+                        size: 20,
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         gerando ? 'Salvando...' : 'Gerar PDF',
@@ -1143,7 +1235,7 @@ class _ResumoGeralCard extends StatelessWidget {
           controller.quantidadeTotalUnidadesMes;
 
       final anoMesFormatado =
-          controller.anoMesFormatado;
+          controller.referenciaRelatorio;
 
       return Container(
         padding: const EdgeInsets.all(24),
