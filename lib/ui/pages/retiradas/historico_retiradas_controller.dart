@@ -1,3 +1,4 @@
+import 'package:potyretiradasapp/core/utils/competencia.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -464,38 +465,15 @@ class HistoricoRetiradasController extends GetxController {
   }
 
   String get anoMesFormatado {
-    final anoMes = anoMesController.text.trim();
-
-    if (anoMes.length != 6) {
-      return anoMes;
-    }
-
-    final ano = anoMes.substring(0, 4);
-    final mes = anoMes.substring(4, 6);
-
-    return '$mes/$ano';
+    return Competencia.formatar(anoMesController.text);
   }
 
   String _anoMesAtual() {
-    final agora = DateTime.now();
-    final mes = agora.month.toString().padLeft(2, '0');
-
-    return '${agora.year}$mes';
+    return Competencia.atual();
   }
 
   bool _anoMesValido(String anoMes) {
-    if (anoMes.length != 6) {
-      return false;
-    }
-
-    final ano = int.tryParse(anoMes.substring(0, 4));
-    final mes = int.tryParse(anoMes.substring(4, 6));
-
-    if (ano == null || mes == null) {
-      return false;
-    }
-
-    return ano >= 2000 && ano <= 2100 && mes >= 1 && mes <= 12;
+    return Competencia.valida(anoMes);
   }
 
   String get nomeArquivoRelatorio {

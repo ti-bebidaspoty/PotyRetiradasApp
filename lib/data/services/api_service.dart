@@ -7,7 +7,8 @@ class ApiService {
   static final Dio _dio =
       Dio(
           BaseOptions(
-            baseUrl: 'https://potyretiradasapi.bebidaspoty.com.br/api',
+            //baseUrl: 'https://potyretiradasapi.bebidaspoty.com.br/api',
+            baseUrl: 'https://localhost:7090/api',
             connectTimeout: const Duration(seconds: 60),
             receiveTimeout: const Duration(seconds: 60),
             sendTimeout: const Duration(seconds: 60),

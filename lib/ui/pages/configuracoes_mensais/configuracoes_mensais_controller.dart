@@ -1,3 +1,4 @@
+import 'package:potyretiradasapp/core/utils/competencia.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -456,10 +457,10 @@ class ConfiguracoesMensaisController extends GetxController {
     }
 
     final lista =
-        configuracoes.where((c) => c.anoMes == anoMes).toList();
+    configuracoes.where((c) => c.anoMes == anoMes).toList();
 
     lista.sort(
-      (a, b) => (a.produtoDescricao ?? a.produtoId)
+          (a, b) => (a.produtoDescricao ?? a.produtoId)
           .toLowerCase()
           .compareTo((b.produtoDescricao ?? b.produtoId).toLowerCase()),
     );
@@ -468,13 +469,7 @@ class ConfiguracoesMensaisController extends GetxController {
   }
 
   String get anoMesFormatadoRelatorio {
-    final anoMes = filtroAnoMes.value.trim();
-
-    if (anoMes.length != 6) {
-      return anoMes;
-    }
-
-    return '${anoMes.substring(4, 6)}/${anoMes.substring(0, 4)}';
+    return Competencia.formatar(filtroAnoMes.value);
   }
 
   String get nomeArquivoRelatorio {
@@ -558,33 +553,11 @@ class ConfiguracoesMensaisController extends GetxController {
   }
 
   String _anoMesAtual() {
-    final agora = DateTime.now();
-    final mes = agora.month.toString().padLeft(2, '0');
-
-    return '${agora.year}$mes';
+    return Competencia.atual();
   }
 
   bool _anoMesValido(String anoMes) {
-    if (anoMes.length != 6) {
-      return false;
-    }
-
-    final ano = int.tryParse(anoMes.substring(0, 4));
-    final mes = int.tryParse(anoMes.substring(4, 6));
-
-    if (ano == null || mes == null) {
-      return false;
-    }
-
-    if (ano < 2000 || ano > 2100) {
-      return false;
-    }
-
-    if (mes < 1 || mes > 12) {
-      return false;
-    }
-
-    return true;
+    return Competencia.valida(anoMes);
   }
 
   void _mostrarAviso(String mensagem) {

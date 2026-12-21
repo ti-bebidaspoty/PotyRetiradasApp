@@ -29,12 +29,12 @@ class ColaboradoresSemRetiradaPage extends StatelessWidget {
             title: kIsWeb
                 ? null
                 : const Text(
-                    'Colaboradores sem Retirada',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
+              'Colaboradores sem Retirada',
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.5,
+              ),
+            ),
             backgroundColor: corFundo,
             foregroundColor: corTextoPrincipal,
             elevation: 0,
@@ -42,19 +42,19 @@ class ColaboradoresSemRetiradaPage extends StatelessWidget {
             actions: kIsWeb
                 ? null
                 : [
-                    Padding(
-                      padding: const EdgeInsets.only(right: 12),
-                      child: CircleAvatar(
-                        backgroundColor: Colors.white,
-                        child: IconButton(
-                          onPressed: controller.buscar,
-                          icon: const Icon(Icons.refresh_rounded),
-                          color: verdePoty,
-                          tooltip: 'Atualizar',
-                        ),
-                      ),
-                    ),
-                  ],
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: CircleAvatar(
+                  backgroundColor: Colors.white,
+                  child: IconButton(
+                    onPressed: controller.buscar,
+                    icon: const Icon(Icons.refresh_rounded),
+                    color: verdePoty,
+                    tooltip: 'Atualizar',
+                  ),
+                ),
+              ),
+            ],
           ),
           body: Obx(() {
             if (controller.carregando.value) {
@@ -109,10 +109,11 @@ class _ColaboradoresContent extends StatelessWidget {
                   _DesktopTopBar(controller: controller),
                   const SizedBox(height: 28),
                 ],
-                AnoMesPickerCard(
+                Obx(() => AnoMesPickerCard(
                   anoMesController: controller.anoMesController,
                   onBuscar: controller.buscar,
-                ),
+                  habilitado: !controller.carregando.value,
+                )),
                 const SizedBox(height: 20),
                 _ResumoCard(controller: controller),
                 const SizedBox(height: 20),
@@ -344,11 +345,11 @@ class _PesquisaCard extends StatelessWidget {
             color: ColaboradoresSemRetiradaPage.verdePoty,
           ),
           suffixIcon: Obx(
-            () => controller.termoPesquisa.value.isNotEmpty
+                () => controller.termoPesquisa.value.isNotEmpty
                 ? IconButton(
-                    onPressed: controller.limparPesquisa,
-                    icon: const Icon(Icons.close_rounded, size: 20),
-                  )
+              onPressed: controller.limparPesquisa,
+              icon: const Icon(Icons.close_rounded, size: 20),
+            )
                 : const SizedBox.shrink(),
           ),
           filled: true,
@@ -432,12 +433,12 @@ class _ListaColaboradores extends StatelessWidget {
     if (temPesquisa) {
       final fStr = NumeroFormatter.quantidade(filtrados);
       final sufixo =
-          total == 1 ? 'colaborador encontrado' : 'colaboradores encontrados';
+      total == 1 ? 'colaborador encontrado' : 'colaboradores encontrados';
       return '$fStr de $tStr $sufixo';
     }
 
     final sufixo =
-        total == 1 ? 'colaborador pendente' : 'colaboradores pendentes';
+    total == 1 ? 'colaborador pendente' : 'colaboradores pendentes';
     return '$tStr $sufixo';
   }
 }
@@ -473,21 +474,21 @@ class _ColaboradorCard extends StatelessWidget {
             CircleAvatar(
               radius: 22,
               backgroundColor:
-                  ColaboradoresSemRetiradaPage.verdePoty.withOpacity(0.12),
+              ColaboradoresSemRetiradaPage.verdePoty.withOpacity(0.12),
               child: iniciais != null
                   ? Text(
-                      iniciais,
-                      style: const TextStyle(
-                        color: ColaboradoresSemRetiradaPage.verdePoty,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 13,
-                      ),
-                    )
+                iniciais,
+                style: const TextStyle(
+                  color: ColaboradoresSemRetiradaPage.verdePoty,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 13,
+                ),
+              )
                   : const Icon(
-                      Icons.person_outline_rounded,
-                      color: ColaboradoresSemRetiradaPage.verdePoty,
-                      size: 20,
-                    ),
+                Icons.person_outline_rounded,
+                color: ColaboradoresSemRetiradaPage.verdePoty,
+                size: 20,
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(

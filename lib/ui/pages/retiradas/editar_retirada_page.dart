@@ -1,3 +1,4 @@
+import 'package:potyretiradasapp/core/utils/competencia.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
@@ -28,12 +29,12 @@ class EditarRetiradaPage extends StatelessWidget {
             title: kIsWeb
                 ? null
                 : const Text(
-                    'Editar Retirada',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
+              'Editar Retirada',
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.5,
+              ),
+            ),
             backgroundColor: corFundo,
             foregroundColor: corTextoPrincipal,
             elevation: 0,
@@ -41,19 +42,19 @@ class EditarRetiradaPage extends StatelessWidget {
             actions: kIsWeb
                 ? null
                 : [
-                    Padding(
-                      padding: const EdgeInsets.only(right: 12),
-                      child: CircleAvatar(
-                        backgroundColor: Colors.white,
-                        child: IconButton(
-                          onPressed: controller.carregarProdutosConfigurados,
-                          icon: const Icon(Icons.refresh_rounded),
-                          color: verdePoty,
-                          tooltip: 'Atualizar',
-                        ),
-                      ),
-                    ),
-                  ],
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: CircleAvatar(
+                  backgroundColor: Colors.white,
+                  child: IconButton(
+                    onPressed: controller.carregarProdutosConfigurados,
+                    icon: const Icon(Icons.refresh_rounded),
+                    color: verdePoty,
+                    tooltip: 'Atualizar',
+                  ),
+                ),
+              ),
+            ],
           ),
           body: Obx(() {
             if (!controller.retiradaDisponivel.value) {
@@ -263,7 +264,7 @@ class _DesktopTopBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             child: Container(
               padding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: Colors.grey.shade200),
@@ -304,9 +305,7 @@ class _InfoRetiradaCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final retirada = controller.retirada;
 
-    final anoMes = retirada.anoMes.length == 6
-        ? '${retirada.anoMes.substring(4, 6)}/${retirada.anoMes.substring(0, 4)}'
-        : retirada.anoMes;
+    final anoMes = Competencia.formatar(retirada.anoMes);
 
     final dataHora = retirada.dataHora;
     String dataTexto = '-';
@@ -581,7 +580,7 @@ class _ProdutoRetiradaItem extends StatelessWidget {
 
             return IconButton(
               onPressed:
-                  desabilitado ? null : () => controller.excluirProduto(produto),
+              desabilitado ? null : () => controller.excluirProduto(produto),
               icon: Icon(
                 Icons.delete_outline_rounded,
                 color: desabilitado
@@ -645,7 +644,7 @@ class _AdicionarProdutoCard extends StatelessWidget {
 
           // Campo de pesquisa
           Obx(
-            () => TextField(
+                () => TextField(
               controller: controller.pesquisaProdutoController,
               onChanged: controller.pesquisarProdutos,
               textInputAction: TextInputAction.search,
@@ -660,9 +659,9 @@ class _AdicionarProdutoCard extends StatelessWidget {
                 suffixIcon: controller.termoPesquisaProduto.value.isEmpty
                     ? null
                     : IconButton(
-                        onPressed: controller.limparPesquisa,
-                        icon: const Icon(Icons.close_rounded),
-                      ),
+                  onPressed: controller.limparPesquisa,
+                  icon: const Icon(Icons.close_rounded),
+                ),
                 filled: true,
                 fillColor: const Color(0xFFF9FAFB),
                 contentPadding: const EdgeInsets.symmetric(
@@ -896,9 +895,9 @@ class _ProdutoConfiguradoItem extends StatelessWidget {
   }
 
   Future<void> _abrirBottomSheetQuantidade(
-    BuildContext context,
-    ProdutoConfiguradoMesModel produto,
-  ) async {
+      BuildContext context,
+      ProdutoConfiguradoMesModel produto,
+      ) async {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -1028,7 +1027,7 @@ class _QuantidadeBottomSheetState extends State<_QuantidadeBottomSheet> {
             ),
 
             // Aviso quando limite do tipo está esgotado
-            if (atingiuLimite) ...[              
+            if (atingiuLimite) ...[
               const SizedBox(height: 16),
               Container(
                 width: double.infinity,
@@ -1127,7 +1126,7 @@ class _QuantidadeBottomSheetState extends State<_QuantidadeBottomSheet> {
                   valor: widget.produto.maximo,
                   cor: EditarRetiradaPage.verdePoty,
                 ),
-                if (tipo != null && tipo.quantidadeRetirada > 0) ...[  
+                if (tipo != null && tipo.quantidadeRetirada > 0) ...[
                   const SizedBox(width: 8),
                   _LimiteBadge(
                     label: 'Restante',
@@ -1168,12 +1167,12 @@ class _QuantidadeBottomSheetState extends State<_QuantidadeBottomSheet> {
                     onPressed: atingiuLimite
                         ? null
                         : () async {
-                            Navigator.of(context).pop();
-                            await widget.controller.adicionarProduto(
-                              widget.produto,
-                              quantidade,
-                            );
-                          },
+                      Navigator.of(context).pop();
+                      await widget.controller.adicionarProduto(
+                        widget.produto,
+                        quantidade,
+                      );
+                    },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: EditarRetiradaPage.verdePoty,
                       foregroundColor: Colors.white,
@@ -1270,11 +1269,11 @@ class _ImagemProduto extends StatelessWidget {
               Positioned.fill(
                 child: temImagem
                     ? Image.network(
-                        imagem,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
-                            const _ProdutoPlaceholder(),
-                      )
+                  imagem,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) =>
+                  const _ProdutoPlaceholder(),
+                )
                     : const _ProdutoPlaceholder(),
               ),
               if (temImagem)

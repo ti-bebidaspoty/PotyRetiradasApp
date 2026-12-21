@@ -1,3 +1,4 @@
+import 'package:potyretiradasapp/core/utils/competencia.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -133,11 +134,15 @@ class NovaRetiradaController extends GetxController {
       return;
     }
 
+    produtosConfigurados.clear();
+    quantidades.clear();
+
     final result = await _retiradaService.listarProdutosConfigurados(
       anoMes: anoMes,
       unidadeId: unidadeId.value,
     );
 
+    if (anoMesController.text.trim() != anoMes) return;
     if (result is Success<List<ProdutoConfiguradoMesModel>>) {
       produtosConfigurados.value = result.data;
       quantidades.clear();
@@ -304,45 +309,45 @@ class NovaRetiradaController extends GetxController {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
                           child: Obx(
-                                () => TextField(
-                                  controller: pesquisaColaboradorController,
-                                  autofocus: true,
-                                  autocorrect: false,
-                                  enableSuggestions: false,
-                                  textCapitalization: TextCapitalization.none,
-                                  keyboardType: TextInputType.text,
-                                  onChanged: (value) {
-                                    termoPesquisaColaborador.value = value;
-                                  },
-                                  decoration: InputDecoration(
-                                    hintText: 'Digite para pesquisar...',
-                                    prefixIcon: const Icon(
-                                      Icons.search_rounded,
-                                      color: verdePoty,
-                                    ),
-                                    suffixIcon: termoPesquisaColaborador.value.isEmpty
-                                        ? null
-                                        : IconButton(
-                                      visualDensity: VisualDensity.compact,
-                                      onPressed: () {
-                                        pesquisaColaboradorController.clear();
-                                        termoPesquisaColaborador.value = '';
-                                      },
-                                      icon: const Icon(Icons.close_rounded),
-                                    ),
-                                    filled: true,
-                                    fillColor: Colors.white,
-                                    isDense: true,
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 14,
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                      borderSide: BorderSide.none,
-                                    ),
+                                  () => TextField(
+                                controller: pesquisaColaboradorController,
+                                autofocus: true,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                textCapitalization: TextCapitalization.none,
+                                keyboardType: TextInputType.text,
+                                onChanged: (value) {
+                                  termoPesquisaColaborador.value = value;
+                                },
+                                decoration: InputDecoration(
+                                  hintText: 'Digite para pesquisar...',
+                                  prefixIcon: const Icon(
+                                    Icons.search_rounded,
+                                    color: verdePoty,
                                   ),
-                                )
+                                  suffixIcon: termoPesquisaColaborador.value.isEmpty
+                                      ? null
+                                      : IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: () {
+                                      pesquisaColaboradorController.clear();
+                                      termoPesquisaColaborador.value = '';
+                                    },
+                                    icon: const Icon(Icons.close_rounded),
+                                  ),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  isDense: true,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 14,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                ),
+                              )
                           ),
                         ),
                         Expanded(
@@ -1339,6 +1344,7 @@ class NovaRetiradaController extends GetxController {
   }
 
   Future<void> atualizarProdutosPorAnoMes() async {
+    if (carregando.value || salvando.value) return;
     final anoMes = anoMesController.text.trim();
 
     if (!_anoMesValido(anoMes)) {
@@ -1356,24 +1362,11 @@ class NovaRetiradaController extends GetxController {
   }
 
   String _anoMesAtual() {
-    final agora = DateTime.now();
-    final mes = agora.month.toString().padLeft(2, '0');
-    return '${agora.year}$mes';
+    return Competencia.atual();
   }
 
   bool _anoMesValido(String anoMes) {
-    if (anoMes.length != 6) {
-      return false;
-    }
-
-    final ano = int.tryParse(anoMes.substring(0, 4));
-    final mes = int.tryParse(anoMes.substring(4, 6));
-
-    if (ano == null || mes == null) {
-      return false;
-    }
-
-    return ano >= 2000 && ano <= 2100 && mes >= 1 && mes <= 12;
+    return Competencia.valida(anoMes);
   }
 
   void _mostrarAviso(String mensagem) {

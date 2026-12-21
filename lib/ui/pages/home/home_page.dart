@@ -1,3 +1,4 @@
+import 'package:potyretiradasapp/ui/widgets/ano_mes_picker_card.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -600,7 +601,7 @@ class _ResumoHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Resumo do Mês',
+                'Resumo da competência',
                 style: TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w900,
@@ -617,6 +618,18 @@ class _ResumoHeader extends StatelessWidget {
               ),
             ],
           ),
+        ),
+        IconButton(
+          tooltip: 'Selecionar competência',
+          color: HomePage.verdePoty,
+          icon: const Icon(Icons.calendar_month_rounded),
+          onPressed: () async {
+            final selecionado = await selecionarCompetencia(
+              context, controller.anoMesAtual.value,
+            );
+            if (selecionado == null || !context.mounted) return;
+            await controller.carregarResumoAnoMesAtual(competencia: selecionado);
+          },
         ),
       ],
     );

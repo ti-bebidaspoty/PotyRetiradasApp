@@ -1,3 +1,4 @@
+import 'package:potyretiradasapp/core/utils/competencia.dart';
 import 'package:get/get.dart';
 
 import 'package:potyretiradasapp/data/models/historico_retirada_model.dart';
@@ -43,8 +44,11 @@ class HomeController extends GetxController {
     unidadeId.value = unidade ?? 0;
   }
 
-  Future<void> carregarResumoAnoMesAtual() async {
-    final anoMes = _anoMesAtual();
+  Future<void> carregarResumoAnoMesAtual({String? competencia}) async {
+    if (carregandoResumo.value) return;
+    final anoMes = competencia ??
+        (Competencia.valida(anoMesAtual.value) ? anoMesAtual.value : _anoMesAtual());
+    if (!Competencia.valida(anoMes)) return;
 
     anoMesAtual.value = anoMes;
     carregandoResumo.value = true;
@@ -150,23 +154,11 @@ class HomeController extends GetxController {
   }
 
   String get anoMesAtualFormatado {
-    final anoMes = anoMesAtual.value;
-
-    if (anoMes.length != 6) {
-      return anoMes;
-    }
-
-    final ano = anoMes.substring(0, 4);
-    final mes = anoMes.substring(4, 6);
-
-    return '$mes/$ano';
+    return Competencia.formatar(anoMesAtual.value);
   }
 
   String _anoMesAtual() {
-    final agora = DateTime.now();
-    final mes = agora.month.toString().padLeft(2, '0');
-
-    return '${agora.year}$mes';
+    return Competencia.atual();
   }
 
   Future<void> sair() async {

@@ -1,3 +1,4 @@
+import 'package:potyretiradasapp/core/utils/competencia.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -10,6 +11,7 @@ class ColaboradoresSemRetiradaController extends GetxController {
   final _retiradaService = RetiradaMensalService();
 
   final carregando = false.obs;
+  bool _buscando = false;
   final colaboradores = <ColaboradorNaoRetirouModel>[].obs;
   final termoPesquisa = ''.obs;
   final unidadeIdLogada = 0.obs;
@@ -75,44 +77,15 @@ class ColaboradoresSemRetiradaController extends GetxController {
   }
 
   String get anoMesFormatado {
-    final anoMes = anoMesController.text.trim();
-
-    if (anoMes.length != 6) return anoMes;
-
-    final ano = anoMes.substring(0, 4);
-    final mes = anoMes.substring(4, 6);
-
-    return '$mes/$ano';
+    return Competencia.formatar(anoMesController.text);
   }
 
   String get anoMesPorExtenso {
-    final anoMes = anoMesController.text.trim();
-
-    if (anoMes.length != 6) return anoMes;
-
-    final ano = anoMes.substring(0, 4);
-    final mes = anoMes.substring(4, 6);
-
-    const meses = {
-      '01': 'Janeiro',
-      '02': 'Fevereiro',
-      '03': 'Março',
-      '04': 'Abril',
-      '05': 'Maio',
-      '06': 'Junho',
-      '07': 'Julho',
-      '08': 'Agosto',
-      '09': 'Setembro',
-      '10': 'Outubro',
-      '11': 'Novembro',
-      '12': 'Dezembro',
-    };
-
-    final mesNome = meses[mes] ?? mes;
-    return '$mesNome / $ano';
+    return Competencia.formatar(anoMesController.text, porExtenso: true);
   }
 
   Future<void> buscar() async {
+    if (_buscando) return;
     final anoMes = anoMesController.text.trim();
 
     if (!_anoMesValido(anoMes)) {
@@ -134,10 +107,11 @@ class ColaboradoresSemRetiradaController extends GetxController {
     }
 
     carregando.value = true;
+    _buscando = true;
 
     try {
       final result =
-          await _retiradaService.listarColaboradoresQueNaoRetiraram(
+      await _retiradaService.listarColaboradoresQueNaoRetiraram(
         anoMes: anoMes,
         unidadeId: unidadeIdLogada.value,
       );
@@ -146,11 +120,11 @@ class ColaboradoresSemRetiradaController extends GetxController {
         final lista = result.data.toList();
 
         lista.sort(
-          (a, b) => (a.colaboradorNome ?? a.colaboradorId)
+              (a, b) => (a.colaboradorNome ?? a.colaboradorId)
               .toLowerCase()
               .compareTo(
-                (b.colaboradorNome ?? b.colaboradorId).toLowerCase(),
-              ),
+            (b.colaboradorNome ?? b.colaboradorId).toLowerCase(),
+          ),
         );
 
         colaboradores.value = lista;
@@ -169,25 +143,17 @@ class ColaboradoresSemRetiradaController extends GetxController {
       colaboradores.clear();
       _mostrarErro('Não foi possível consultar os colaboradores pendentes.');
     } finally {
+      _buscando = false;
       carregando.value = false;
     }
   }
 
   bool _anoMesValido(String anoMes) {
-    if (anoMes.length != 6) return false;
-
-    final ano = int.tryParse(anoMes.substring(0, 4));
-    final mes = int.tryParse(anoMes.substring(4, 6));
-
-    if (ano == null || mes == null) return false;
-
-    return ano >= 2000 && ano <= 2100 && mes >= 1 && mes <= 12;
+    return Competencia.valida(anoMes);
   }
 
   String _anoMesAtual() {
-    final agora = DateTime.now();
-    final mes = agora.month.toString().padLeft(2, '0');
-    return '${agora.year}$mes';
+    return Competencia.atual();
   }
 
   void _mostrarAviso(String mensagem) {

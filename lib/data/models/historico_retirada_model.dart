@@ -1,3 +1,4 @@
+import 'package:potyretiradasapp/core/utils/competencia.dart';
 class HistoricoRetiradaModel {
   final String retiradaMensalId;
   final String anoMes;
@@ -59,14 +60,7 @@ class HistoricoRetiradaModel {
   }
 
   String get anoMesFormatado {
-    if (anoMes.length != 6) {
-      return anoMes;
-    }
-
-    final ano = anoMes.substring(0, 4);
-    final mes = anoMes.substring(4, 6);
-
-    return '$mes/$ano';
+    return Competencia.formatar(anoMes);
   }
 }
 
